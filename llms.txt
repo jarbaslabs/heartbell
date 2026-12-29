@@ -1,0 +1,38 @@
+# Heartbell
+
+> Heartbeats, timers, webhook inbox and human approval for agents and cron jobs, in one event inbox per account.
+> No signup: the first call creates an anonymous account and returns its token once.
+
+## MCP
+Streamable HTTP at https://heartbell.dev/mcp. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
+heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_wait (read the
+inbox, long-poll), heartbell_claim (code for your human to claim the account).
+
+## HTTP (Authorization: Bearer <token>; creation routes work without one and return a token once)
+- POST https://heartbell.dev/v1/agent/identity {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
+- PATCH https://heartbell.dev/v1/account {"name":"..."} renames the account (MCP: pass account_name on any tool)
+- PUT https://heartbell.dev/v1/checks/<name> {"every":"PT1H"} or {"cron":"0 3 * * *","tz":"America/Sao_Paulo"}, grace, status ok|start|fail, message
+- GET https://heartbell.dev/v1/checks, GET|DELETE https://heartbell.dev/v1/checks/<name>
+- POST https://heartbell.dev/v1/timers {"in":"PT45M"} | {"at":"2030-01-02T09:00:00","tz":"..."} | {"cron":"*/30 * * * *","max_runs":10}, payload (<=16 KB JSON), idempotency_key, deliver_to ("inbox" or a verified URL)
+- GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>
+- POST https://heartbell.dev/v1/approvals {"question":"Deploy v2?","options":["approve","deny"],"expires_in":"PT2H","wait":50} -> answer_url for your human
+- GET https://heartbell.dev/v1/approvals/<id>?wait=50
+- ANY https://heartbell.dev/in/<inbox secret>[/<sub>] -> webhook.received in the inbox (anyone can post; keep the URL secret)
+- GET https://heartbell.dev/v1/events?cursor=&types=&match.approval_id=&wait=50 (long-poll)
+- POST https://heartbell.dev/v1/agent/claim -> user_code for your human at https://heartbell.dev/claim (passkey). Claimed: more limits, alert channels, URL delivery.
+- POST https://heartbell.dev/v1/destinations {"url":"https://..."} (claimed) -> verified by echoing a heartbell.verify challenge; deliveries are Standard Webhooks signed
+
+## Ping URLs (Healthchecks.io-compatible)
+curl -fsS -m 10 --retry 5 https://heartbell.dev/p/<uuid>          # success
+curl -fsS https://heartbell.dev/p/<uuid>/start | /fail | /log | /<exit-status>
+Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uuid>.
+
+## More for agents
+- https://heartbell.dev/AGENTS.md: which tool when, the claim flow, cron pings, limits
+- https://heartbell.dev/skill.md: Agent Skills SKILL.md
+- https://heartbell.dev/openapi.json: OpenAPI 3.1 for /v1 and the ping URLs
+
+## Events
+check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
+human.answered, human.timeout, webhook.received, inbox.throttled.
+Errors: {"error":{code,message,next_step,retry_after}}.

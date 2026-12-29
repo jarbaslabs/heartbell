@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.heartbell/heartbell",
+  "title": "Heartbell",
+  "description": "Heartbeats, timers, a webhook inbox and human approval for agents and cron jobs. No signup.",
+  "version": "0.1.0",
+  "websiteUrl": "https://heartbell.dev",
+  "icons": [
+    { "src": "https://heartbell.dev/icon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] },
+    { "src": "https://heartbell.dev/icon-512.png", "mimeType": "image/png", "sizes": ["512x512"] }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://heartbell.dev/mcp" }
+  ]
+}

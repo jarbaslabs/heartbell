@@ -1,0 +1,3573 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Heartbell API",
+        "version": "0.1.0",
+        "summary": "Heartbeats, timers, a webhook inbox and human approval for agents and cron jobs.",
+        "description": "No signup: creating calls without a token create an anonymous account and return its token once (also in the heartbell-token response header). Send it as `Authorization: Bearer <token>`. Anonymous accounts are deleted after 14 days unless a human claims them (POST /v1/agent/claim). Errors are {\"error\":{code,message,next_step,retry_after}}. MCP: https://heartbell.dev/mcp. Guide: https://heartbell.dev/llms.txt. There is no service level agreement; see https://heartbell.dev/terms.",
+        "termsOfService": "https://heartbell.dev/terms"
+    },
+    "servers": [
+        {
+            "url": "https://heartbell.dev"
+        }
+    ],
+    "externalDocs": {
+        "description": "llms.txt",
+        "url": "https://heartbell.dev/llms.txt"
+    },
+    "security": [
+        {
+            "bearer": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "account"
+        },
+        {
+            "name": "checks"
+        },
+        {
+            "name": "pings",
+            "description": "Healthchecks.io-compatible ping URLs, authenticated by the secret in the path."
+        },
+        {
+            "name": "timers"
+        },
+        {
+            "name": "approvals"
+        },
+        {
+            "name": "inbox"
+        },
+        {
+            "name": "meta"
+        }
+    ],
+    "paths": {
+        "/v1/agent/identity": {
+            "post": {
+                "operationId": "createIdentity",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Create an anonymous account (no signup)",
+                "description": "Returns the token once. Optional: the first creating call without a token (PUT /v1/checks/{name}, POST /v1/timers, POST /v1/approvals) does the same.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "$ref": "#/components/schemas/AccountName"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Account created; account.token is shown only here.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "account": {
+                                            "$ref": "#/components/schemas/Account"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/agent/claim": {
+            "post": {
+                "operationId": "startClaim",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Get a code for your human to claim the account",
+                "description": "The human opens https://heartbell.dev/claim, enters user_code (valid 10 minutes) and creates a passkey. The token keeps working.",
+                "responses": {
+                    "200": {
+                        "description": "A claim code, or {claimed: true} if already claimed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Claim"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/account": {
+            "get": {
+                "operationId": "getAccount",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Show the account, plan and limits",
+                "responses": {
+                    "200": {
+                        "description": "The account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "account": {
+                                            "$ref": "#/components/schemas/Account"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "renameAccount",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Rename the account (shown to your human)",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "$ref": "#/components/schemas/AccountName"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The renamed account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "account": {
+                                            "$ref": "#/components/schemas/Account"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/checks": {
+            "get": {
+                "operationId": "listChecks",
+                "tags": [
+                    "checks"
+                ],
+                "summary": "List checks",
+                "responses": {
+                    "200": {
+                        "description": "Checks with state and ping_url.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "checks": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Check"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/checks/{name}": {
+            "parameters": [
+                {
+                    "name": "name",
+                    "in": "path",
+                    "required": true,
+                    "description": "Natural key, 1-100 characters: letters, digits, dot, dash, underscore.",
+                    "schema": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+                    }
+                }
+            ],
+            "put": {
+                "operationId": "heartbeat",
+                "tags": [
+                    "checks"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "Create or update a check and ping it",
+                "description": "Without a token, creates an anonymous account and returns its token once. POST does the same.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HeartbeatInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The check after this call.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/Check"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "account": {
+                                                    "$ref": "#/components/schemas/Account"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "402": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "heartbeatPost",
+                "tags": [
+                    "checks"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "Same as PUT",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HeartbeatInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The check after this call.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/Check"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "account": {
+                                                    "$ref": "#/components/schemas/Account"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "402": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "getCheck",
+                "tags": [
+                    "checks"
+                ],
+                "summary": "Read one check",
+                "responses": {
+                    "200": {
+                        "description": "The check.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Check"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deleteCheck",
+                "tags": [
+                    "checks"
+                ],
+                "summary": "Delete a check",
+                "responses": {
+                    "200": {
+                        "description": "Deleted.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "const": true
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "check_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/timers": {
+            "post": {
+                "operationId": "schedule",
+                "tags": [
+                    "timers"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "Schedule a timer (at / in / cron)",
+                "description": "When it fires, a timer.fired event with the payload lands in the inbox, or is POSTed (Standard Webhooks signed) to a verified URL. At least once: dedupe on event_id.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TimerInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The timer (replayed: true when the idempotency_key matched an earlier call).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/Timer"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "account": {
+                                                    "$ref": "#/components/schemas/Account"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "402": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "listTimers",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "List timers",
+                "responses": {
+                    "200": {
+                        "description": "Timers.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "timers": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Timer"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/timers/{timer_id}": {
+            "parameters": [
+                {
+                    "name": "timer_id",
+                    "in": "path",
+                    "required": true,
+                    "description": "Like tmr_...",
+                    "schema": {
+                        "type": "string",
+                        "pattern": "^tmr_[\\w-]+$"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "getTimer",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "Read one timer",
+                "responses": {
+                    "200": {
+                        "description": "The timer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Timer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "cancelTimer",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "Cancel a timer",
+                "responses": {
+                    "200": {
+                        "description": "The cancelled timer.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Timer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/approvals": {
+            "post": {
+                "operationId": "askHuman",
+                "tags": [
+                    "approvals"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "Ask a person and get the answer",
+                "description": "Returns answer_url for your human. The answer arrives as human.answered (or human.timeout) in the inbox; `wait` holds this call up to 50 s.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApprovalInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The approval.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/Approval"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "account": {
+                                                    "$ref": "#/components/schemas/Account"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/approvals/{approval_id}": {
+            "parameters": [
+                {
+                    "name": "approval_id",
+                    "in": "path",
+                    "required": true,
+                    "description": "Like apr_...",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "getApproval",
+                "tags": [
+                    "approvals"
+                ],
+                "summary": "Read an approval, optionally waiting for the answer",
+                "parameters": [
+                    {
+                        "name": "wait",
+                        "in": "query",
+                        "description": "Seconds to hold the request for a new result (long-poll), 0-50.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50,
+                            "default": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The approval.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Approval"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/events": {
+            "get": {
+                "operationId": "readEvents",
+                "tags": [
+                    "inbox"
+                ],
+                "summary": "Read the inbox (long-poll)",
+                "description": "Oldest first. Pass the returned cursor next time to get only newer events.",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "event_id from a previous call; omit to start from the oldest kept event.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "types",
+                        "in": "query",
+                        "description": "Comma-separated event types: check.down, check.up, service.outage, timer.fired, human.answered, human.timeout, webhook.received, inbox.throttled.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20
+                        }
+                    },
+                    {
+                        "name": "wait",
+                        "in": "query",
+                        "description": "Seconds to hold the request for a new result (long-poll), 0-50.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50,
+                            "default": 0
+                        }
+                    },
+                    {
+                        "name": "match.approval_id",
+                        "in": "query",
+                        "description": "Any `match.<field>` filters on a top-level data field; approval_id is the common one.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Events.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "events": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Event"
+                                            }
+                                        },
+                                        "cursor": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "more": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/destinations": {
+            "post": {
+                "operationId": "addDestination",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "Register and verify a URL for timer delivery (claimed accounts)",
+                "description": "Heartbell POSTs a signed {type: \"heartbell.verify\", challenge}; the endpoint must answer 200 with {\"challenge\": <same>}. Call again after fixing the endpoint.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "url"
+                                ],
+                                "properties": {
+                                    "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The destination; signing_secret only on the first call.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Destination"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "402": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "listDestinations",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "List URL destinations",
+                "responses": {
+                    "200": {
+                        "description": "Destinations.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "destinations": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "destination_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "url": {
+                                                        "type": "string"
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Unix ms."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/in/{inbox_secret}": {
+            "parameters": [
+                {
+                    "name": "inbox_secret",
+                    "in": "path",
+                    "required": true,
+                    "description": "From account.inbox_url. Anyone with the URL can post: keep it secret.",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            ],
+            "post": {
+                "operationId": "webhookPost",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "webhookPut",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "webhookGet",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/in/{inbox_secret}/{sub}": {
+            "parameters": [
+                {
+                    "name": "inbox_secret",
+                    "in": "path",
+                    "required": true,
+                    "description": "From account.inbox_url.",
+                    "schema": {
+                        "type": "string"
+                    }
+                },
+                {
+                    "name": "sub",
+                    "in": "path",
+                    "required": true,
+                    "description": "Free label (1-64 of letters, digits, dot, dash, underscore), kept as data.sub.",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            ],
+            "post": {
+                "operationId": "webhookPostSub",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "webhookPutSub",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "webhookGetSub",
+                "tags": [
+                    "inbox"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Send a webhook into the account's inbox (any method)",
+                "description": "Becomes a webhook.received event: method, sub, query, headers (no cookies, no sender IP), body (JSON parsed, text whole, binary truncated to 4 KB). Body up to 64 KB anonymous, 256 KB claimed; 120/min per sender IP plus a daily quota per account.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "*/*": {
+                            "schema": {}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stored.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "const": true
+                                        },
+                                        "event_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/p/{uuid}": {
+            "parameters": [
+                {
+                    "name": "uuid",
+                    "in": "path",
+                    "required": true,
+                    "description": "The secret from the check's ping_url.",
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "pingGet",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Success ping",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pingPost",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Success ping",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pingPut",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Success ping",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "head": {
+                "operationId": "pingHead",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Success ping",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/p/{uuid}/start": {
+            "parameters": [
+                {
+                    "name": "uuid",
+                    "in": "path",
+                    "required": true,
+                    "description": "The secret from the check's ping_url.",
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "pingStartGet",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run started; it must end with a success ping within the grace time",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pingStartPost",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run started; it must end with a success ping within the grace time",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pingStartPut",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run started; it must end with a success ping within the grace time",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "head": {
+                "operationId": "pingStartHead",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run started; it must end with a success ping within the grace time",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/p/{uuid}/fail": {
+            "parameters": [
+                {
+                    "name": "uuid",
+                    "in": "path",
+                    "required": true,
+                    "description": "The secret from the check's ping_url.",
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "pingFailGet",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run failed: alerts now",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pingFailPost",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run failed: alerts now",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pingFailPut",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run failed: alerts now",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "head": {
+                "operationId": "pingFailHead",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Run failed: alerts now",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/p/{uuid}/log": {
+            "parameters": [
+                {
+                    "name": "uuid",
+                    "in": "path",
+                    "required": true,
+                    "description": "The secret from the check's ping_url.",
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "pingLogGet",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Log a message without changing the state",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pingLogPost",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Log a message without changing the state",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pingLogPut",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Log a message without changing the state",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "head": {
+                "operationId": "pingLogHead",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Log a message without changing the state",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/p/{uuid}/{exit_status}": {
+            "parameters": [
+                {
+                    "name": "uuid",
+                    "in": "path",
+                    "required": true,
+                    "description": "The secret from the check's ping_url.",
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                {
+                    "name": "exit_status",
+                    "in": "path",
+                    "required": true,
+                    "description": "Process exit status, 0-255.",
+                    "schema": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 255
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "pingExitGet",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Exit status: 0 = success, 1-255 = fail",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pingExitPost",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Exit status: 0 = success, 1-255 = fail",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "pingExitPut",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Exit status: 0 = success, 1-255 = fail",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "text/plain": {
+                            "schema": {
+                                "type": "string",
+                                "maxLength": 1024
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "head": {
+                "operationId": "pingExitHead",
+                "tags": [
+                    "pings"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Exit status: 0 = success, 1-255 = fail",
+                "description": "Also accepted as /ping/<uuid>/... and /<uuid>/... (Healthchecks.io and hc-ping.com paths). A POST or PUT body (up to 1 KB) is kept as the message.",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid exit status",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "405": {
+                        "description": "method not allowed",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited (Retry-After: 60)",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/mcp": {
+            "post": {
+                "operationId": "mcp",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "MCP endpoint (Streamable HTTP, JSON-RPC)",
+                "description": "Tools: heartbell_heartbeat, heartbell_checks, heartbell_schedule, heartbell_ask_human, heartbell_wait, heartbell_claim.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "JSON-RPC response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Notification accepted."
+                    }
+                }
+            }
+        },
+        "/llms.txt": {
+            "get": {
+                "operationId": "llmsTxt",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Short guide for agents",
+                "responses": {
+                    "200": {
+                        "description": "Plain text.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/AGENTS.md": {
+            "get": {
+                "operationId": "agentsMd",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "How to use Heartbell from an agent",
+                "responses": {
+                    "200": {
+                        "description": "Markdown.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/skill.md": {
+            "get": {
+                "operationId": "skillMd",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Agent Skills SKILL.md",
+                "responses": {
+                    "200": {
+                        "description": "Markdown with front matter.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/openapi.json": {
+            "get": {
+                "operationId": "openapi",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "This document",
+                "responses": {
+                    "200": {
+                        "description": "OpenAPI 3.1.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/healthz": {
+            "get": {
+                "operationId": "healthz",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Liveness",
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/status.json": {
+            "get": {
+                "operationId": "status",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Result of the internal canary check",
+                "responses": {
+                    "200": {
+                        "description": "Canary status.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "canary": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Token hb_... returned once when the account is created."
+            }
+        },
+        "responses": {
+            "Error": {
+                "description": "Error. 402 limit_reached means the plan limit; 429 carries retry_after and a Retry-After header.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            },
+                            "required": [
+                                "error"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "Error": {
+                "type": "object",
+                "required": [
+                    "code",
+                    "message"
+                ],
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "enum": [
+                            "invalid_argument",
+                            "unauthorized",
+                            "not_found",
+                            "limit_reached",
+                            "rate_limited",
+                            "payload_too_large",
+                            "forbidden",
+                            "conflict",
+                            "expired",
+                            "destination_not_verified",
+                            "destination_blocked",
+                            "payment_required",
+                            "unavailable",
+                            "delivery_failed",
+                            "internal"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    },
+                    "retry_after": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Seconds."
+                    }
+                }
+            },
+            "AccountName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "Readable name shown to your human (claim page, alerts)."
+            },
+            "Account": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "anonymous": {
+                        "type": "boolean"
+                    },
+                    "plan": {
+                        "type": "string",
+                        "enum": [
+                            "anonymous",
+                            "free",
+                            "pro"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "pro_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "limits": {
+                        "type": "object",
+                        "properties": {
+                            "checks": {
+                                "type": "integer"
+                            },
+                            "timers": {
+                                "type": "integer"
+                            },
+                            "webhooks_per_window": {
+                                "type": "integer"
+                            },
+                            "asks_per_window": {
+                                "type": "integer"
+                            },
+                            "deliver_to_url": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "inbox_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Accepts webhooks from anyone; keep it secret."
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "Only right after creation. Save it: it is not shown again."
+                    },
+                    "next_step": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Claim": {
+                "type": "object",
+                "properties": {
+                    "user_code": {
+                        "type": "string"
+                    },
+                    "claim_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "expires_in": {
+                        "type": "integer",
+                        "description": "Seconds."
+                    },
+                    "claimed": {
+                        "type": "boolean"
+                    },
+                    "manage_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    }
+                }
+            },
+            "HeartbeatInput": {
+                "type": "object",
+                "properties": {
+                    "every": {
+                        "type": [
+                            "string",
+                            "integer"
+                        ],
+                        "description": "Expected interval, 1 minute to 366 days. Use this or cron."
+                    },
+                    "cron": {
+                        "type": "string",
+                        "description": "5-field cron, like `0 3 * * *`. Use this or every."
+                    },
+                    "tz": {
+                        "type": "string",
+                        "description": "IANA time zone for cron, default UTC."
+                    },
+                    "grace": {
+                        "type": [
+                            "string",
+                            "integer"
+                        ],
+                        "description": "Extra time after the due time before alerting. Default 10% of the period, at least PT1M."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ok",
+                            "start",
+                            "fail"
+                        ],
+                        "default": "ok"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Up to 1 KB."
+                    },
+                    "ping": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "false = only create or configure."
+                    },
+                    "delete": {
+                        "type": "boolean",
+                        "description": "Delete the check."
+                    }
+                }
+            },
+            "Check": {
+                "type": "object",
+                "properties": {
+                    "check_id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "up",
+                            "late",
+                            "down"
+                        ]
+                    },
+                    "every": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cron": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tz": {
+                        "type": "string"
+                    },
+                    "grace": {
+                        "type": "string"
+                    },
+                    "last_ping_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "last_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_duration_ms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "next_due_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "down_after": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "pings": {
+                        "type": "integer"
+                    },
+                    "alerts_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "ping_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    }
+                }
+            },
+            "TimerInput": {
+                "type": "object",
+                "description": "Exactly one of at, in or cron; or cancel.",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "description": "ISO 8601 date-time; without an offset it is read in tz."
+                    },
+                    "in": {
+                        "type": [
+                            "string",
+                            "integer"
+                        ],
+                        "description": "Delay, at least 1 second, like PT45M."
+                    },
+                    "cron": {
+                        "type": "string",
+                        "description": "5-field cron. Claimed accounts only; at most every 5 min on free."
+                    },
+                    "tz": {
+                        "type": "string",
+                        "default": "UTC"
+                    },
+                    "payload": {
+                        "description": "Any JSON up to 16 KB, returned in timer.fired."
+                    },
+                    "deliver_to": {
+                        "type": "string",
+                        "default": "inbox",
+                        "description": "\"inbox\" or a verified https URL (claimed accounts)."
+                    },
+                    "idempotency_key": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Same key and body = same timer; same key, different body = 409."
+                    },
+                    "max_runs": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000,
+                        "description": "Cron only; required except on Pro."
+                    },
+                    "cancel": {
+                        "type": "string",
+                        "description": "A timer_id to cancel instead."
+                    }
+                }
+            },
+            "Timer": {
+                "type": "object",
+                "properties": {
+                    "timer_id": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "type": "string"
+                    },
+                    "next_fire_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "runs_left": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "runs_done": {
+                        "type": "integer"
+                    },
+                    "at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cron": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tz": {
+                        "type": "string"
+                    },
+                    "deliver_to": {
+                        "type": "string"
+                    },
+                    "idempotency_key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "last_fired_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "payload": {},
+                    "replayed": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ApprovalInput": {
+                "type": "object",
+                "required": [
+                    "question"
+                ],
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "description": "Plain text, up to 2 KB."
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 40
+                        },
+                        "minItems": 2,
+                        "maxItems": 5,
+                        "default": [
+                            "approve",
+                            "deny"
+                        ]
+                    },
+                    "context": {
+                        "type": "string",
+                        "description": "Shown collapsed, up to 4 KB."
+                    },
+                    "expires_in": {
+                        "type": "string",
+                        "default": "P1D",
+                        "description": "ISO 8601 duration, PT1M to P7D."
+                    },
+                    "risk": {
+                        "type": "string",
+                        "enum": [
+                            "low",
+                            "high"
+                        ],
+                        "default": "low",
+                        "description": "high = the human confirms with a passkey (claimed accounts)."
+                    },
+                    "wait": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 50,
+                        "default": 0
+                    }
+                }
+            },
+            "Approval": {
+                "type": "object",
+                "properties": {
+                    "approval_id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "answered",
+                            "expired"
+                        ]
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "context": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "risk": {
+                        "type": "string"
+                    },
+                    "answer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "comment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "decided_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "decided_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "answer_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Event": {
+                "type": "object",
+                "properties": {
+                    "event_id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "check.down",
+                            "check.up",
+                            "service.outage",
+                            "timer.fired",
+                            "human.answered",
+                            "human.timeout",
+                            "webhook.received",
+                            "inbox.throttled"
+                        ]
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "data": {
+                        "type": "object",
+                        "additionalProperties": true
+                    }
+                }
+            },
+            "Destination": {
+                "type": "object",
+                "properties": {
+                    "destination_id": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "verified": {
+                        "type": "boolean"
+                    },
+                    "verified_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "signing_secret": {
+                        "type": "string"
+                    },
+                    "next_step": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}
