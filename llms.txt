@@ -7,9 +7,10 @@
 1. curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"P1D"}'
    -> ping_url, and account.token (shown once: save it). `every` is PT1M (the minimum) to P366D; or use "cron".
 2. End the job with: curl -fsS -m 10 --retry 5 <ping_url>
-3. No one is alerted yet: only the inbox hears of a missed ping. POST https://heartbell.dev/v1/agent/claim with the token returns
-   claim_url (https://heartbell.dev/claim?code=..., 10 minutes); send it to your human. They add a passkey and get Telegram, email or push alerts.
-Over MCP the same is heartbell_heartbeat, then heartbell_claim.
+3. No one is alerted yet: the response has alert_url (https://heartbell.dev/alerts#...). Show it to your human right away: they open
+   it and tap Telegram, email or push, with no account or passkey. To keep the account past 14 days, POST
+   https://heartbell.dev/v1/agent/claim returns claim_url (https://heartbell.dev/claim?code=..., 10 minutes); send it to your human too.
+Over MCP the same is heartbell_heartbeat (it returns alert_url), then heartbell_claim.
 
 ## MCP
 Streamable HTTP at https://heartbell.dev/mcp. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
@@ -65,7 +66,6 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
 human.answered, human.timeout, webhook.received, inbox.throttled.
-check.down, check.up and service.outage carry data.alerted. ["inbox"] = no human was told (the account is not
-claimed, or has no channel on); claim it and turn on a channel to be alerted. On a claimed account it lists the
-channels on now (when you read the event), not a delivery record.
+check.down, check.up and service.outage carry data.alerted. ["inbox"] = no human was told (no channel on yet); show
+your human alert_url to fix that. Otherwise it lists the channels on now (when you read the event), not a delivery record.
 Errors: {"error":{code,message,next_step,retry_after}}.

@@ -3691,6 +3691,19 @@
                         "type": "string",
                         "format": "uri"
                     },
+                    "alert_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Unclaimed account with no alert channel on yet: show this link to your human right away. They open it and turn on Telegram, email or push, with no account or passkey. Absent once a channel is on, and on claimed accounts (they use /h)."
+                    },
+                    "telegram_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "description": "With alert_url: a t.me link that turns on Telegram alerts with one tap on Start. Single use."
+                    },
                     "next_step": {
                         "type": "string"
                     }
@@ -3965,7 +3978,7 @@
                                 "items": {
                                     "type": "string"
                                 },
-                                "description": "On check.down, check.up and service.outage. [\"inbox\"] means no human was told (not claimed, or no channel on). On a claimed account: the channels on now (when read), not a delivery record."
+                                "description": "On check.down, check.up and service.outage. [\"inbox\"] means no human was told (no channel on; show them alert_url). Otherwise: the channels on now (when read), not a delivery record."
                             }
                         }
                     }
