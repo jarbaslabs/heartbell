@@ -1,6 +1,6 @@
 # Heartbell for agents
 
-Heartbeats (dead man's switch), timers, a webhook inbox and "ask a human", over MCP (https://heartbell.dev/mcp) or HTTP (https://heartbell.dev/v1).
+Heartbeats (dead man's switch), timers, a webhook inbox and "ask a human", over MCP (https://heartbell.dev/mcp?ref=github-agents-md) or HTTP (https://heartbell.dev/v1).
 No signup: the first call creates an anonymous account and returns its token once. Save it.
 
 ## Which tool

@@ -9,13 +9,13 @@ metadata:
 
 # Heartbell
 
-Use the MCP server at https://heartbell.dev/mcp if it is connected (tools `heartbell_*`); otherwise use curl against https://heartbell.dev/v1.
+Use the MCP server at https://heartbell.dev/mcp?ref=claude-plugin if it is connected (tools `heartbell_*`); otherwise use curl against https://heartbell.dev/v1.
 The first call without a token creates an anonymous account and returns `account.token` once: save it and send
 `Authorization: Bearer <token>` from then on. Do not print the token back to the user unless they ask.
 
 ## Watch a job
 1. `heartbell_heartbeat {"name": "nightly-backup", "cron": "0 3 * * *", "tz": "UTC"}` (or `"every": "PT1H"`).
-   HTTP: `curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"PT1H"}'`
+   HTTP: `curl -fsS -X PUT 'https://heartbell.dev/v1/checks/nightly-backup?ref=claude-plugin' -H 'content-type: application/json' -d '{"every":"PT1H"}'`
 2. Put the returned `ping_url` at the end of the job: `curl -fsS -m 10 --retry 5 -o /dev/null <ping_url>/$?`
    (`/start` before the run, `/fail` on errors). For an agent loop, call `heartbell_heartbeat` once per run instead.
 3. If the result has `alert_url`, show it to the user now: "Open this to get alerts on your phone". They tap

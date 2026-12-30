@@ -3,10 +3,10 @@
 **On-call for AI agents.** The dead man's switch your agent sets up itself: heartbeats, timers, a webhook inbox and
 "ask a human", over MCP or HTTP. No signup: the first call creates an account.
 
-- Website: https://heartbell.dev
-- MCP (Streamable HTTP): `https://heartbell.dev/mcp` (no sign-in), `https://heartbell.dev/mcp/oauth` (OAuth sign-in)
+- Website: https://heartbell.dev/?ref=github-readme
+- MCP (Streamable HTTP): `https://heartbell.dev/mcp?ref=github-readme` (no sign-in), `https://heartbell.dev/mcp/oauth` (OAuth sign-in)
 - HTTP API: `https://heartbell.dev/v1` ([OpenAPI](openapi.json))
-- Docs for agents: [AGENTS.md](AGENTS.md), [llms.txt](https://heartbell.dev/llms.txt)
+- Docs for agents: [AGENTS.md](AGENTS.md), [llms.txt](https://heartbell.dev/llms.txt?ref=github-readme)
 - MCP Registry: `dev.heartbell/heartbell`
 
 This repository holds the public docs, the agent skill, the Claude Code plugin, the GitHub Action, the Node client
@@ -25,10 +25,10 @@ Then run `/mcp`, pick `heartbell` and sign in once: every session uses the same 
 `https://heartbell.dev/mcp/oauth`. Without the plugin, or without sign-in:
 
 ```sh
-claude mcp add --transport http heartbell https://heartbell.dev/mcp
+claude mcp add --transport http heartbell 'https://heartbell.dev/mcp?ref=github-readme'
 ```
 
-Any MCP client that supports remote servers: add `https://heartbell.dev/mcp` as a Streamable HTTP server.
+Any MCP client that supports remote servers: add `https://heartbell.dev/mcp?ref=github-readme` as a Streamable HTTP server.
 
 As an agent skill:
 
@@ -53,7 +53,7 @@ Needs curl and [jq](https://jqlang.org). Create a check in one line. The answer 
 token, shown only once, so keep the whole answer in a file (out of git):
 
 ```sh
-curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' \
+curl -fsS -X PUT 'https://heartbell.dev/v1/checks/nightly-backup?ref=github-readme' -H 'content-type: application/json' \
   -d '{"every":"PT1M"}' | tee heartbell.json | jq -r .ping_url
 export HEARTBELL_TOKEN=$(jq -r .account.token heartbell.json)
 ```

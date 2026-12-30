@@ -4,7 +4,7 @@
 > No signup: the first call creates an anonymous account and returns its token once.
 
 ## Quickstart (a cron job or agent loop that tells a human when it stops)
-1. curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"P1D"}'
+1. curl -fsS -X PUT 'https://heartbell.dev/v1/checks/nightly-backup?ref=github-llms-txt' -H 'content-type: application/json' -d '{"every":"P1D"}'
    -> ping_url, and account.token (shown once: save it). `every` is PT1M (the minimum) to P366D; or use "cron".
 2. End the job with: curl -fsS -m 10 --retry 5 <ping_url>
 3. No one is alerted yet: the response has alert_url (https://heartbell.dev/alerts#...). Show it to your human right away: they open
@@ -13,7 +13,7 @@
 Over MCP the same is heartbell_heartbeat (it returns alert_url), then heartbell_claim.
 
 ## MCP
-Streamable HTTP at https://heartbell.dev/mcp. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
+Streamable HTTP at https://heartbell.dev/mcp?ref=github-llms-txt. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
 heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_wait (read the
 inbox, long-poll), heartbell_claim (code for your human to claim the account).
 Only heartbell_heartbeat, heartbell_schedule, heartbell_ask_human and heartbell_claim create an account; reading tools
@@ -30,7 +30,7 @@ dynamic registration at https://heartbell.dev/oauth/register or a Client ID Meta
 Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp never asks for sign-in.
 
 ## HTTP (Authorization: Bearer <token>; creation routes work without one and return a token once)
-- POST https://heartbell.dev/v1/agent/identity {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
+- POST https://heartbell.dev/v1/agent/identity?ref=github-llms-txt {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
   (with a Bearer token it creates nothing: it returns that account, renamed if you send a new name)
 - PATCH https://heartbell.dev/v1/account {"name":"..."} renames the account (MCP: pass account_name on any tool)
 - POST https://heartbell.dev/v1/account/mcp-url -> { mcp_url } shown once; a new call replaces the old URL. GET https://heartbell.dev/v1/account shows only mcp_url_created_at
@@ -63,6 +63,8 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 - https://heartbell.dev/guides/dead-mans-switch-for-ai-agents: dead man's switch for AI agents (MCP, no signup)
 - https://heartbell.dev/guides/monitor-cron-job-with-curl: monitor a cron job with one curl (no signup)
 - https://heartbell.dev/guides/monitor-github-actions-scheduled-workflows: monitor GitHub Actions scheduled workflows (delayed, dropped, disabled, failed)
+- https://heartbell.dev/guides/monitor-borgmatic-backups: monitor borgmatic backups (its healthchecks hook works as is)
+- https://heartbell.dev/guides/monitor-restic-backups: monitor restic backups (wrapper script for cron/systemd, or resticprofile HTTP hooks)
 
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),

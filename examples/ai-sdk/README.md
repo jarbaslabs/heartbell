@@ -11,6 +11,6 @@ The token is sent as a header and stripped from tool results, so it never reache
 
 ```sh
 npm install
-curl -fsS -X POST https://heartbell.dev/v1/agent/identity -H 'content-type: application/json' -d '{"name":"Cleanup bot"}'   # once; save account.token
+curl -fsS -X POST 'https://heartbell.dev/v1/agent/identity?ref=ai-sdk-example' -H 'content-type: application/json' -d '{"name":"Cleanup bot"}'   # once; save account.token
 HEARTBELL_TOKEN=... AI_GATEWAY_API_KEY=... npm start
 ```

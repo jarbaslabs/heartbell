@@ -22,7 +22,9 @@ export function heartbellTools(opts: HeartbellToolsOptions = {}) {
   let token = opts.token;
 
   async function call(method: string, path: string, body?: unknown, signal?: AbortSignal) {
-    const res = await fetch(base + path, {
+    // Without a token this call creates the account: ?ref= says it came from this example.
+    const url = token ? base + path : `${base}${path}${path.includes("?") ? "&" : "?"}ref=ai-sdk-example`;
+    const res = await fetch(url, {
       method,
       headers: {
         "content-type": "application/json",

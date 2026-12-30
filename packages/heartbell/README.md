@@ -1,9 +1,9 @@
 # heartbell
 
-Ping [Heartbell](https://heartbell.dev) checks from Node and wrap any command with start, success and failure
+Ping [Heartbell](https://heartbell.dev/?ref=npm-readme) checks from Node and wrap any command with start, success and failure
 reports. Zero dependencies, Node 18+.
 
-Create a check first (over MCP, or `curl -X PUT https://heartbell.dev/v1/checks/<name> -H 'content-type: application/json' -d '{"every":"P1D"}'`)
+Create a check first (over MCP, or `curl -X PUT 'https://heartbell.dev/v1/checks/<name>?ref=npm-readme' -H 'content-type: application/json' -d '{"every":"P1D"}'`)
 and use its `ping_url`. Treat the ping URL as a secret.
 
 ```sh
