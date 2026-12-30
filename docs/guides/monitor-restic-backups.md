@@ -165,7 +165,7 @@ backup on profile 'default': exit status 12
 }
 ```
 
-The `HEAD` pings carry no body, so after a good run `last_message` keeps the previous message; the state and time are what change. If resticprofile also schedules the backup (`schedule:`), put the same time in the check's `cron`.
+The `HEAD` pings carry no body, so a good run clears `last_message` (an old error never shows up next to a passing backup); the state and time change too. If resticprofile also schedules the backup (`schedule:`), put the same time in the check's `cron`.
 
 ## 3. What each failure looks like
 

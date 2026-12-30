@@ -172,7 +172,7 @@ Heartbell cannot keep the workflow enabled for you; it makes sure you hear about
 - **Unclaimed accounts are deleted after 14 days** (14 more at a time while in use with an alert channel on), with their checks. Claim it if the workflow matters.
 - **Standard 5-field cron only**, the same syntax GitHub accepts (GitHub also rejects `@daily` and the like). Grace is between 1 minute and 366 days.
 - **Time zones:** if the workflow uses `timezone:`, put the same IANA name in `tz`, or the check will expect the run at the wrong hour.
-- **Messages** keep the first 1 KB. A ping with no message leaves the previous one in place.
+- **Messages** keep the first 1 KB. A success with no message clears the previous one; a fail or log with no message leaves it in place.
 - **Counts:** 10 checks on an anonymous account, 20 once claimed (free). 5 new accounts per hour per IP address.
 - **No SLA.** Alerts can be late or lost (see the [terms](https://heartbell.dev/terms)).
 - A ping proves the job ran and reported success. It does not check what the job produced.
