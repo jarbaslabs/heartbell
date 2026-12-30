@@ -44,7 +44,7 @@ Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp nev
 - GET https://heartbell.dev/v1/approvals/<id>?wait=50
 - ANY https://heartbell.dev/in/<inbox secret>[/<sub>] -> webhook.received in the inbox (anyone can post; keep the URL secret)
 - GET https://heartbell.dev/v1/events?cursor=&types=&match.approval_id=&wait=50 (long-poll)
-- POST https://heartbell.dev/v1/agent/claim -> claim_url (code filled in) and user_code for your human (passkey). Claimed: more limits, alert channels, URL delivery.
+- POST https://heartbell.dev/v1/agent/claim -> claim_url (code filled in) and user_code for your human (passkey). Alerts need no claim (alert_url). Claimed: kept past 14 days, more limits and channels, URL delivery.
 - POST https://heartbell.dev/v1/destinations {"url":"https://..."} (claimed) -> verified by echoing a heartbell.verify challenge; deliveries are Standard Webhooks signed
 
 ## Ping URLs (Healthchecks.io-compatible)
