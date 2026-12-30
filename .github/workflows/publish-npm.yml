@@ -1,0 +1,25 @@
+# Publishes packages/heartbell to npm with trusted publishing (OIDC): no token stored anywhere.
+# Release: bump packages/heartbell/package.json, then push a tag npm-v<version> (e.g. npm-v0.1.1).
+name: Publish heartbell to npm
+on:
+  push:
+    tags: ["npm-v*"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/heartbell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Tag matches package version
+        run: test "npm-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - run: node --test
+      - run: npm publish --access public --provenance

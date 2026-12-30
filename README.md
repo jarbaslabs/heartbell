@@ -143,11 +143,10 @@ pull requests from forks, skips the ping. Full workflow: [examples/github-action
 
 ## Node and the CLI
 
-[`packages/heartbell`](packages/heartbell), zero dependencies. It is not published on npm: do not install a
-`heartbell` package from npm. Run it from a clone of this repository:
+[`heartbell` on npm](https://www.npmjs.com/package/heartbell) ([source](packages/heartbell)), zero dependencies, Node 18+:
 
 ```sh
-HEARTBELL_PING_URL=https://heartbell.dev/p/<uuid> node packages/heartbell/bin/heartbell.js run -- ./backup.sh
+HEARTBELL_PING_URL=https://heartbell.dev/p/<uuid> npx heartbell run -- ./backup.sh
 ```
 
 `run` sends `/start`, then `/<exit status>` with the last 1 KB of output, and exits with the command's status.

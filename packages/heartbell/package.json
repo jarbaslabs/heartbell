@@ -4,7 +4,6 @@
   "description": "Ping Heartbell checks (heartbeats, dead man's switch) from Node and wrap any command with start, success and failure reports. Zero dependencies.",
   "license": "MIT",
   "type": "module",
-  "private": true,
   "exports": {
     ".": {
       "types": "./index.d.ts",
@@ -45,5 +44,10 @@
   },
   "bugs": {
     "url": "https://github.com/jarbaslabs/heartbell/issues"
+  },
+  "author": "Heartbell <support@heartbell.dev>",
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
   }
 }
