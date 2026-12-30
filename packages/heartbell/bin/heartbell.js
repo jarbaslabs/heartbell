@@ -2,9 +2,17 @@
 // heartbell CLI: wrap a command and report start, then success or its exit status, to a Heartbell check.
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
+import { readFileSync } from "node:fs";
 import { ping, normalizeUrl } from "../index.js";
+import { cmdInit, InitError } from "./init.js";
+
+const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const USAGE = `Usage:
+  heartbell init <name> (--every <30m|1h|1d> | --cron "<expr>" [--tz <zone>]) [--grace <dur>] [-- <command...>]
+      Creates the check (and an account the first time), saves the token in ~/.config/heartbell/config.json (600),
+      and prints the alert link and a crontab line. Running it again reuses the account and the ping URL.
+      Options: --account <name>  --new-account  --json
   heartbell run [<ping_url>] [options] -- <command> [args...]
       Sends /start, runs the command, then /<exit status> with the last 1 KB of its output.
       Exits with the command's exit status.
@@ -113,9 +121,25 @@ async function cmdRun(args) {
   process.exit(status);
 }
 
+async function runInit(args) {
+  try {
+    const code = await cmdInit(args, {
+      out: (t) => process.stdout.write(t),
+      err: (t) => process.stderr.write(t),
+      version: VERSION,
+    });
+    process.exitCode = code;
+  } catch (e) {
+    if (e instanceof InitError) fail(e.message, e.exitCode);
+    fail(`init failed: ${e.message}`, 1);
+  }
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === "run") await cmdRun(rest);
+if (cmd === undefined) process.stdout.write(USAGE + "\n");
+else if (cmd === "init") await runInit(rest);
+else if (cmd === "run") await cmdRun(rest);
 else if (cmd === "ping") await cmdPing(rest);
 else if (cmd === "-h" || cmd === "--help" || cmd === "help") process.stdout.write(USAGE + "\n");
-else if (cmd === "-v" || cmd === "--version") process.stdout.write("0.1.0\n");
-else fail(USAGE);
+else if (cmd === "-v" || cmd === "--version") process.stdout.write(VERSION + "\n");
+else fail(`unknown command: ${cmd}\n\n${USAGE}`);
