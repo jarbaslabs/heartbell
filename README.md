@@ -4,16 +4,25 @@
 "ask a human", over MCP or HTTP. No signup: the first call creates an account.
 
 - Website: https://heartbell.dev
-- MCP (Streamable HTTP): `https://heartbell.dev/mcp`
+- MCP (Streamable HTTP): `https://heartbell.dev/mcp` (no sign-in), `https://heartbell.dev/mcp/oauth` (OAuth sign-in)
 - HTTP API: `https://heartbell.dev/v1` ([OpenAPI](openapi.json))
 - Docs for agents: [AGENTS.md](AGENTS.md), [llms.txt](https://heartbell.dev/llms.txt)
 - MCP Registry: `dev.heartbell/heartbell`
 
-This repository holds the public docs, the agent skill and examples. The service itself is hosted.
+This repository holds the public docs, the agent skill, the Claude Code plugin, the GitHub Action, the Node client
+and examples. The service itself is hosted.
 
 ## Add it to your agent
 
-Claude Code:
+Claude Code plugin (MCP server with sign-in, plus the skill):
+
+```sh
+/plugin marketplace add jarbaslabs/heartbell
+/plugin install heartbell@heartbell
+```
+
+Then run `/mcp`, pick `heartbell` and sign in once: every session uses the same account. The plugin connects to
+`https://heartbell.dev/mcp/oauth`. Without the plugin, or without sign-in:
 
 ```sh
 claude mcp add --transport http heartbell https://heartbell.dev/mcp
@@ -48,6 +57,43 @@ Ping URLs follow the Healthchecks.io format, so existing scripts only change the
 
 Append `/start`, `/fail` or `/<exit-status>`. See [examples/](examples/).
 
+## GitHub Actions
+
+Save the check's `ping_url` as a secret, then:
+
+```yaml
+- uses: jarbaslabs/heartbell@v1
+  with:
+    ping_url: ${{ secrets.HEARTBELL_PING_URL }}
+    mode: start            # start | success | fail | log | exit-code
+- run: ./nightly.sh
+- uses: jarbaslabs/heartbell@v1
+  if: always()
+  with:
+    ping_url: ${{ secrets.HEARTBELL_PING_URL }}
+    mode: ${{ job.status == 'success' && 'success' || 'fail' }}
+    message: run ${{ github.run_id }}
+```
+
+Inputs: `ping_url`, `mode`, `exit_code` (for `exit-code`), `message` (up to 1 KB), `fail_on_error` (default `false`:
+a failed ping only warns). Needs only bash and curl; the URL is masked and never printed. An empty `ping_url`, as on
+pull requests from forks, skips the ping. Full workflow: [examples/github-actions/nightly.yml](examples/github-actions/nightly.yml).
+
+## Node and the CLI
+
+[`packages/heartbell`](packages/heartbell), zero dependencies:
+
+```sh
+HEARTBELL_PING_URL=https://heartbell.dev/p/<uuid> npx heartbell run -- ./backup.sh
+```
+
+`run` sends `/start`, then `/<exit status>` with the last 1 KB of output, and exits with the command's status.
+From code: `ping(url, { start | fail | status, body })` and `wrap(url, fn)`.
+
+## Vercel AI SDK
+
+[examples/ai-sdk](examples/ai-sdk): `tool()` definitions for heartbeats and ask-a-human over the HTTP API.
+
 ## Limits and terms
 
 Free accounts, no SLA. See https://heartbell.dev/terms and https://heartbell.dev/privacy.
@@ -55,4 +101,4 @@ Support: support@heartbell.dev. Security: security@heartbell.dev.
 
 ## License
 
-The docs, skill and examples in this repository are MIT licensed.
+Everything in this repository is MIT licensed.

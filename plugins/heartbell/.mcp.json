@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "heartbell": {
+      "type": "http",
+      "url": "https://heartbell.dev/mcp/oauth"
+    }
+  }
+}

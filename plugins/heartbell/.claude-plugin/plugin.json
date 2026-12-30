@@ -1,0 +1,30 @@
+{
+  "name": "heartbell",
+  "displayName": "Heartbell",
+  "version": "0.1.0",
+  "description": "Heartbeats (dead man's switch) for cron jobs and agent loops, timers, a webhook inbox and ask-a-human approvals, over Heartbell's MCP server.",
+  "author": {
+    "name": "Heartbell",
+    "email": "support@heartbell.dev",
+    "url": "https://heartbell.dev"
+  },
+  "homepage": "https://heartbell.dev",
+  "repository": "https://github.com/jarbaslabs/heartbell",
+  "license": "MIT",
+  "keywords": [
+    "heartbeat",
+    "cron",
+    "monitoring",
+    "dead-mans-switch",
+    "approval",
+    "human-in-the-loop",
+    "timers",
+    "webhooks",
+    "mcp"
+  ],
+  "documentationUrl": "https://heartbell.dev/AGENTS.md",
+  "supportUrl": "https://github.com/jarbaslabs/heartbell/issues",
+  "privacyPolicyUrl": "https://heartbell.dev/privacy",
+  "termsOfServiceUrl": "https://heartbell.dev/terms",
+  "icon": "./.claude-plugin/icon.png"
+}

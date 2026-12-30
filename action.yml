@@ -1,0 +1,38 @@
+name: Heartbell ping
+description: Ping a Heartbell check (start, success, fail or an exit code) from a workflow. Only needs curl.
+author: Heartbell
+branding:
+  icon: bell
+  color: orange
+inputs:
+  ping_url:
+    description: The check's ping_url (https://heartbell.dev/p/<uuid>). Pass it from a secret.
+    required: true
+  mode:
+    description: "start, success, fail, log or exit-code."
+    required: false
+    default: success
+  exit_code:
+    description: Exit status (0-255) for mode exit-code. 0 is success, anything else is a failure.
+    required: false
+    default: ""
+  message:
+    description: Optional message kept with the ping (up to 1 KB).
+    required: false
+    default: ""
+  fail_on_error:
+    description: Fail the step when the ping cannot be delivered. Off by default, so monitoring never breaks a build.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Ping Heartbell
+      shell: bash
+      env:
+        HEARTBELL_PING_URL: ${{ inputs.ping_url }}
+        HEARTBELL_MODE: ${{ inputs.mode }}
+        HEARTBELL_EXIT_CODE: ${{ inputs.exit_code }}
+        HEARTBELL_MESSAGE: ${{ inputs.message }}
+        HEARTBELL_FAIL_ON_ERROR: ${{ inputs.fail_on_error }}
+      run: bash "$GITHUB_ACTION_PATH/action/ping.sh"

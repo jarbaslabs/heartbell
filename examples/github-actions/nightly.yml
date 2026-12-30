@@ -1,0 +1,29 @@
+# Copy to .github/workflows/nightly.yml. Create the check first (see README) and save its ping_url
+# as the repository secret HEARTBELL_PING_URL. A run that never starts, hangs or fails becomes check.down.
+name: nightly
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jarbaslabs/heartbell@v1
+        with:
+          ping_url: ${{ secrets.HEARTBELL_PING_URL }}
+          mode: start
+
+      - name: Run the job
+        id: job
+        run: ./scripts/backup.sh
+
+      - uses: jarbaslabs/heartbell@v1
+        if: always()
+        with:
+          ping_url: ${{ secrets.HEARTBELL_PING_URL }}
+          mode: ${{ job.status == 'success' && 'success' || 'fail' }}
+          message: "${{ github.workflow }} run ${{ github.run_id }}: ${{ job.status }}"

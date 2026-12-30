@@ -1,0 +1,49 @@
+{
+  "name": "heartbell",
+  "version": "0.1.0",
+  "description": "Ping Heartbell checks (heartbeats, dead man's switch) from Node and wrap any command with start, success and failure reports. Zero dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "bin": {
+    "heartbell": "bin/heartbell.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "heartbell",
+    "heartbeat",
+    "cron",
+    "monitoring",
+    "dead-mans-switch",
+    "healthchecks",
+    "ai-agents"
+  ],
+  "homepage": "https://heartbell.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jarbaslabs/heartbell.git",
+    "directory": "packages/heartbell"
+  },
+  "bugs": {
+    "url": "https://github.com/jarbaslabs/heartbell/issues"
+  }
+}
