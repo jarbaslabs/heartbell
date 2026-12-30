@@ -49,11 +49,18 @@ npx skills add jarbaslabs/heartbell
 
 ## From cron, no MCP needed
 
-Create a check in one line. The answer has its `ping_url` and the account `token` (shown once: save it):
+Create a check in one line. The answer holds its `ping_url` and the account token, shown only once, so keep the
+whole answer in a file (out of git):
 
 ```sh
-curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"P1D"}'
+curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' \
+  -d '{"every":"PT1M"}' | tee heartbell.json | jq -r .ping_url
+export HEARTBELL_TOKEN=$(jq -r .account.token heartbell.json)
 ```
+
+`PT1M` is for trying it out: the PUT counts as the first ping, so with no more pings the check goes down in about
+2 minutes. For a real job use `{"every":"P1D"}`, or the job's own schedule: `{"cron":"0 3 * * *","tz":"Europe/Berlin"}`.
+Calling PUT again with the same name updates the check.
 
 Then ping it when the job ends:
 
@@ -62,8 +69,29 @@ Then ping it when the job ends:
 ```
 
 Ping URLs work like Healthchecks.io's (`/start`, `/fail`, `/<exit status>`), so cron jobs can use plain curl.
-Until a human claims the account, a missed ping only reaches the inbox: `POST /v1/agent/claim` with the token gives
-a code for https://heartbell.dev/claim, and then alerts go to Telegram, email or push. See [examples/](examples/).
+
+More checks on the same account: send the token. A PUT without it creates a new account each time.
+
+```sh
+curl -fsS -X PUT https://heartbell.dev/v1/checks/weekly-report -H "authorization: Bearer $HEARTBELL_TOKEN" \
+  -H 'content-type: application/json' -d '{"cron":"30 2 * * 1"}' | jq -r .ping_url
+```
+
+See it go down (long-polls up to 50 s; run it again with the returned `cursor`):
+
+```sh
+curl -fsS "https://heartbell.dev/v1/events?types=check.down,check.up&wait=50" -H "authorization: Bearer $HEARTBELL_TOKEN"
+```
+
+Until a human claims the account, a missed ping only reaches that inbox. To get alerts on a phone, ask for a claim
+code (6 digits, valid 10 minutes), enter it at https://heartbell.dev/claim with a passkey, then turn on Telegram,
+email or push:
+
+```sh
+curl -fsS -X POST https://heartbell.dev/v1/agent/claim -H "authorization: Bearer $HEARTBELL_TOKEN"
+```
+
+See [examples/](examples/).
 
 ## GitHub Actions
 
