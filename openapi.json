@@ -116,7 +116,7 @@
                     "account"
                 ],
                 "summary": "Get a code for your human to claim the account",
-                "description": "The human opens https://heartbell.dev/claim, enters user_code (valid 10 minutes) and creates a passkey. The token keeps working.",
+                "description": "Send claim_url (https://heartbell.dev/claim?code=..., the code filled in) to the human: they open it and create a passkey. Valid 10 minutes; they can also type user_code at https://heartbell.dev/claim. The token keeps working.",
                 "responses": {
                     "200": {
                         "description": "A claim code, or {claimed: true} if already claimed.",
@@ -3503,7 +3503,8 @@
                     },
                     "claim_url": {
                         "type": "string",
-                        "format": "uri"
+                        "format": "uri",
+                        "description": "Opens the claim page with user_code filled in."
                     },
                     "expires_in": {
                         "type": "integer",

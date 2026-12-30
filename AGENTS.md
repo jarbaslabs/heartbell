@@ -35,8 +35,8 @@ Dynamic Client Registration or Client ID Metadata Documents). Access tokens (`hb
 /mcp and /v1; refresh tokens rotate. https://heartbell.dev/mcp never asks for sign-in.
 
 ## Claim flow
-1. Call `heartbell_claim`: you get `user_code` (6 digits, valid 10 minutes) and `claim_url` (https://heartbell.dev/claim).
-2. Tell your human: open https://heartbell.dev/claim, enter the code, accept the terms, create a passkey.
+1. Call `heartbell_claim`: you get `claim_url` (https://heartbell.dev/claim?code=..., the code already filled in) and `user_code` (6 digits), valid 10 minutes.
+2. Send your human `claim_url`: they open it, accept the terms and create a passkey (or open https://heartbell.dev/claim and type the code).
 3. Your token keeps working. The account becomes permanent with higher limits, alert channels (Telegram, email,
    push) that the human turns on, cron timers and URL delivery.
 Unclaimed anonymous accounts are deleted after 14 days.
