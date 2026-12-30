@@ -1,6 +1,6 @@
 {
   "name": "heartbell",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ping Heartbell checks (heartbeats, dead man's switch) from Node and wrap any command with start, success and failure reports. Zero dependencies.",
   "license": "MIT",
   "type": "module",
@@ -47,7 +47,6 @@
   },
   "author": "Heartbell <support@heartbell.dev>",
   "publishConfig": {
-    "access": "public",
-    "provenance": false
+    "access": "public"
   }
 }
