@@ -95,8 +95,19 @@ while true; do
 done
 ```
 
-Until a human claims the account, a missed ping only reaches that inbox: no one is alerted. To get alerts on a
-phone, ask for a claim code (6 digits, valid 10 minutes):
+Get a missed ping on your phone. While no alert channel is on, the PUT answer also has `telegram_url` and `alert_url`:
+
+```sh
+jq -r '.telegram_url, .alert_url' heartbell.json
+```
+
+- Telegram, 2 taps: open `telegram_url` and tap Start. The bot answers "Connected" and the next `check.down` arrives
+  in that chat. The link connects one chat.
+- `alert_url` (valid 7 days) opens a page with Telegram, email (confirmed by a link) or this device's notifications.
+
+No account or passkey is needed for either. Once a channel is on, the two fields are gone and `alerts_to` lists it.
+The account itself is still deleted after 14 days unless a human claims it, keeping the channels. To claim it,
+ask for a claim code (6 digits, valid 10 minutes):
 
 ```sh
 curl -fsS -X POST https://heartbell.dev/v1/agent/claim -H "authorization: Bearer $HEARTBELL_TOKEN" | jq -r .user_code
