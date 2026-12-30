@@ -6,7 +6,7 @@ import { z } from "zod";
 const BASE = "https://heartbell.dev";
 
 export interface HeartbellToolsOptions {
-  /** Account token. Without one, the first write creates an anonymous account (expires after 14 days unless claimed). */
+  /** Account token. Without one, the first write creates an anonymous account (expires after 14 days unless claimed or in use with an alert channel on). */
   token?: string;
   /** Called once with the new token when a call created the account. Store it somewhere safe; it is shown only once. */
   onToken?: (token: string) => void;

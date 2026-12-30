@@ -33,7 +33,7 @@ The response has:
 - `account.token`: shown only once. Save it.
 
 Opening `alert_url` does not claim the account. Unclaimed accounts are deleted after 14 days, with their checks and
-alert channels. To keep it, call `POST /v1/agent/claim` with the token and open the `claim_url` it returns (valid
+alert channels (one in use with a channel on gets 14 more days at a time). To keep it, call `POST /v1/agent/claim` with the token and open the `claim_url` it returns (valid
 10 minutes):
 
 ```sh

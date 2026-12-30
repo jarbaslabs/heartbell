@@ -106,7 +106,8 @@ jq -r '.telegram_url, .alert_url' heartbell.json
 - `alert_url` (valid 7 days) opens a page with Telegram, email (confirmed by a link) or this device's notifications.
 
 No account or passkey is needed for either. Once a channel is on, the two fields are gone and `alerts_to` lists it.
-The account itself is still deleted after 14 days unless a human claims it, keeping the channels. To claim it,
+The account itself is still deleted after 14 days unless a human claims it, keeping the channels (while it is in use
+with a channel on, it gets 14 more days at a time). To claim it,
 ask for a claim code (6 digits, valid 10 minutes):
 
 ```sh

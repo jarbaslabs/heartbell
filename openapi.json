@@ -4,7 +4,7 @@
         "title": "Heartbell API",
         "version": "0.1.0",
         "summary": "Heartbeats, timers, a webhook inbox and human approval for agents and cron jobs.",
-        "description": "No signup: creating calls without a token create an anonymous account and return its token once (also in the heartbell-token response header). Send it as `Authorization: Bearer <token>`. Anonymous accounts are deleted after 14 days unless a human claims them (POST /v1/agent/claim). Errors are {\"error\":{code,message,next_step,retry_after}}. MCP: https://heartbell.dev/mcp. Guide: https://heartbell.dev/llms.txt. There is no service level agreement; see https://heartbell.dev/terms.",
+        "description": "No signup: creating calls without a token create an anonymous account and return its token once (also in the heartbell-token response header). Send it as `Authorization: Bearer <token>`. Anonymous accounts are deleted after 14 days unless a human claims them (POST /v1/agent/claim); one in use with an alert channel on gets 14 more days at a time. Errors are {\"error\":{code,message,next_step,retry_after}}. MCP: https://heartbell.dev/mcp. Guide: https://heartbell.dev/llms.txt. There is no service level agreement; see https://heartbell.dev/terms.",
         "termsOfService": "https://heartbell.dev/terms"
     },
     "servers": [

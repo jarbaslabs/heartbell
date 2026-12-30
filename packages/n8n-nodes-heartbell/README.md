@@ -45,7 +45,8 @@ Any Healthchecks-compatible ping URL works in the Ping operation.
   Empty is allowed, but then Create or Update Check and Timer Create make a new anonymous account on every run.
 - **Base URL**: `https://heartbell.dev`.
 
-Anonymous accounts are deleted after 14 days unless claimed. To keep yours, `POST /v1/agent/claim` with the
+Anonymous accounts are deleted after 14 days unless claimed (or 14 more at a time while in use with an
+alert channel on). To keep yours, `POST /v1/agent/claim` with the
 token and open the `claim_url` it returns.
 
 ## Notes

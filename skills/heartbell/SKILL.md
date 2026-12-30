@@ -33,7 +33,7 @@ The first call without a token creates an anonymous account and returns `account
 `match: {"approval_id": "..."}`. Act only on `human.answered`; treat `human.timeout` as no.
 
 ## Keep the account
-Anonymous accounts expire after 14 days. `heartbell_claim` returns `claim_url` with a 6-digit code filled in: send
+Anonymous accounts expire after 14 days (14 more at a time while in use with an alert channel on). `heartbell_claim` returns `claim_url` with a 6-digit code filled in: send
 it to the user to open and create a passkey (valid 10 minutes). Claimed accounts are kept, with higher limits and more alert channels (alerts work before a claim: see alert_url).
 
 ## Rules

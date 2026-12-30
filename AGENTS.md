@@ -45,6 +45,7 @@ Dynamic Client Registration or Client ID Metadata Documents). Access tokens (`hb
 3. Your token keeps working. The account becomes permanent with higher limits, more alert channels (Telegram, email,
    push; one of each already works before a claim, from `alert_url`), cron timers and URL delivery.
 Unclaimed anonymous accounts are deleted after 14 days, with any alert channels turned on from `alert_url`.
+One still in use (a ping or call in the last 7 days) with an alert channel on gets 14 more days instead, each time.
 
 ## Alerts before a claim
 While an anonymous account has no alert channel on, check results carry `alert_url` (https://heartbell.dev/alerts#..., valid 7 days)
