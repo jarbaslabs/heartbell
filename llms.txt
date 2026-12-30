@@ -58,6 +58,7 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 ## Guides
 - https://heartbell.dev/guides/dead-mans-switch-for-ai-agents: dead man's switch for AI agents (MCP, no signup)
 - https://heartbell.dev/guides/monitor-cron-job-with-curl: monitor a cron job with one curl (no signup)
+- https://heartbell.dev/guides/monitor-github-actions-scheduled-workflows: monitor GitHub Actions scheduled workflows (delayed, dropped, disabled, failed)
 
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
