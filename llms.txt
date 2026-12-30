@@ -53,6 +53,7 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 - https://heartbell.dev/AGENTS.md: which tool when, the claim flow, cron pings, limits
 - https://heartbell.dev/skill.md: Agent Skills SKILL.md
 - https://heartbell.dev/openapi.json: OpenAPI 3.1 for /v1 and the ping URLs
+- https://heartbell.dev/.well-known/ai-catalog.json and https://heartbell.dev/mcp/server-card: AI Catalog and MCP Server Card (discovery)
 
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
