@@ -1,18 +1,22 @@
 {
   "name": "n8n-nodes-heartbell",
   "version": "0.1.0",
-  "description": "n8n node for Heartbell: ping heartbeat checks (Healthchecks-compatible), create and read checks, and schedule timers. Get alerted when a workflow stops running.",
+  "description": "n8n community node for heartbeat monitoring: get alerted when a workflow, cron job or AI agent stops running. Healthchecks-compatible pings, checks and timers, no signup.",
   "license": "MIT",
-  "homepage": "https://heartbell.dev",
+  "homepage": "https://heartbell.dev/?ref=npm",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
     "heartbell",
     "heartbeat",
-    "dead-mans-switch",
-    "cron",
     "monitoring",
-    "healthchecks"
+    "cron-monitoring",
+    "dead-mans-switch",
+    "healthchecks",
+    "workflow-monitoring",
+    "alerting",
+    "cron",
+    "ai-agents"
   ],
   "author": {
     "name": "Heartbell",

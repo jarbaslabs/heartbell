@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fakeServer } from "../test-support/fake-server.js";
-import { parseDuration, cronSchedule, cronLines, configPath } from "../bin/init.js";
+import { parseDuration, cronSchedule, cronLines, configPath, sameClock } from "../bin/init.js";
 
 const CLI = fileURLToPath(new URL("../bin/heartbell.js", import.meta.url));
 const TOKEN = "hb_tok_SECRET_123";
@@ -138,9 +138,10 @@ test("init: --json for agents, without the token", async () => {
   const s = await fakeServer(api());
   const dir = tmp();
   try {
-    const r = await run(["init", "job", "--cron", "0 3 * * *", "--tz", "America/Sao_Paulo", "--json"], { XDG_CONFIG_HOME: dir, HEARTBELL_URL: s.base });
+    const r = await run(["init", "job", "--cron", "0 3 * * *", "--tz", "America/Sao_Paulo", "--json"], { XDG_CONFIG_HOME: dir, HEARTBELL_URL: s.base, TZ: "America/Sao_Paulo" });
     assert.equal(r.code, 0, r.stderr);
     const j = JSON.parse(r.stdout);
+    assert.equal(j.warning, undefined);
     assert.equal(j.ping_url, PING);
     assert.equal(j.telegram_url, "https://t.me/hb_bot?start=x");
     assert.equal(j.config_path, cfgFile(dir));
@@ -160,6 +161,40 @@ test("init: --cron says the check is watching from now, not from the first ping"
     assert.match(r.stdout, /watching now: if no ping arrives by the next scheduled run plus grace, it goes down/);
     assert.doesNotMatch(r.stdout, /first ping/);
     assert.ok(r.stdout.includes("It is deleted after 14 days unless it is still in use with an alert channel on."));
+  } finally {
+    await s.close();
+  }
+});
+
+test("init: --tz different from the machine's time zone is warned about, without CRON_TZ in the line", async () => {
+  assert.equal(sameClock("UTC", "Etc/UTC"), true);
+  assert.equal(sameClock("America/Sao_Paulo", "America/Sao_Paulo"), true);
+  assert.equal(sameClock("Europe/Lisbon", "Europe/London"), true);
+  assert.equal(sameClock("Europe/Lisbon", "UTC"), false); // summer time
+  assert.equal(sameClock("America/Sao_Paulo", "Not/AZone"), false);
+  const s = await fakeServer(api());
+  try {
+    const args = ["init", "job", "--cron", "0 3 * * *", "--tz", "America/Sao_Paulo"];
+    const r = await run(args, { XDG_CONFIG_HOME: tmp(), HEARTBELL_URL: s.base, TZ: "Europe/Lisbon" });
+    assert.equal(r.code, 0, r.stderr);
+    assert.ok(r.stdout.includes(`this machine's cron runs in Europe/Lisbon, but the check expects "0 3 * * *" in America/Sao_Paulo`));
+    assert.match(r.stdout, /--tz Europe\/Lisbon, or the check will go down/);
+    assert.doesNotMatch(r.stdout, /CRON_TZ/);
+    assert.match(r.stdout, /\n   0 3 \* \* \* HEARTBELL_PING_URL=/);
+
+    const j = await run([...args, "--json"], { XDG_CONFIG_HOME: tmp(), HEARTBELL_URL: s.base, TZ: "Europe/Lisbon" });
+    assert.equal(j.code, 0, j.stderr);
+    assert.match(JSON.parse(j.stdout).warning, /Time zones differ/);
+    assert.match(j.stderr, /heartbell: Time zones differ/);
+
+    const same = await run(["init", "job2", "--cron", "0 3 * * *", "--tz", "UTC"], { XDG_CONFIG_HOME: tmp(), HEARTBELL_URL: s.base, TZ: "Etc/UTC" });
+    assert.equal(same.code, 0, same.stderr);
+    assert.doesNotMatch(same.stdout + same.stderr, /Time zones differ/);
+
+    const noTz = await run(["init", "job3", "--cron", "0 3 * * *"], { XDG_CONFIG_HOME: tmp(), HEARTBELL_URL: s.base, TZ: "Asia/Tokyo" });
+    assert.equal(noTz.code, 0, noTz.stderr);
+    assert.doesNotMatch(noTz.stdout + noTz.stderr, /Time zones differ/);
+    assert.equal(JSON.parse(s.requests.at(-1).body).tz, "Asia/Tokyo");
   } finally {
     await s.close();
   }

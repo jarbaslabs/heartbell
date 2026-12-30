@@ -1,7 +1,7 @@
 {
   "name": "heartbell",
   "version": "0.1.1",
-  "description": "Ping Heartbell checks (heartbeats, dead man's switch) from Node and wrap any command with start, success and failure reports. Zero dependencies.",
+  "description": "Cron job monitoring and dead man's switch from the command line or Node: wrap any script, ping a heartbeat URL, get alerted when it stops running. Zero dependencies.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -29,14 +29,19 @@
   },
   "keywords": [
     "heartbell",
-    "heartbeat",
+    "cron-monitoring",
     "cron",
-    "monitoring",
+    "heartbeat",
     "dead-mans-switch",
     "healthchecks",
+    "monitoring",
+    "job-monitoring",
+    "backup",
+    "alerting",
+    "cli",
     "ai-agents"
   ],
-  "homepage": "https://heartbell.dev",
+  "homepage": "https://heartbell.dev/?ref=npm",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jarbaslabs/heartbell.git",

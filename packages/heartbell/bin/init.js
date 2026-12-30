@@ -78,6 +78,29 @@ export function cronLines({ every, everyLabel, cron, pingUrl, command, npx, cwd 
   return lines;
 }
 
+/** The machine's IANA time zone (what cron uses), or "UTC". */
+export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/**
+ * True when two time zones keep the same clock all year (UTC = Etc/UTC). An unknown name counts as different.
+ * Checked at 24 instants over the next year, so a DST mismatch shows up too.
+ */
+export function sameClock(a, b, now = Date.now()) {
+  if (a === b) return true;
+  try {
+    const fmt = (tz) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const fa = fmt(a);
+    const fb = fmt(b);
+    for (let i = 0; i < 24; i++) {
+      const t = new Date(now + i * 15.25 * 86400e3);
+      if (fa.format(t) !== fb.format(t)) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function configPath(env = process.env, platform = process.platform) {
   if (env.XDG_CONFIG_HOME) return path.join(env.XDG_CONFIG_HOME, "heartbell", "config.json");
   if (platform === "win32" && env.APPDATA) return path.join(env.APPDATA, "heartbell", "config.json");
@@ -168,7 +191,8 @@ export function parseInitArgs(argv, env = process.env) {
   if (o.cron) {
     if (o.cron.trim().split(/\s+/).length !== 5) throw new InitError('--cron needs 5 fields, like "0 3 * * *"');
     o.cron = o.cron.trim().replace(/\s+/g, " ");
-    o.tz ??= Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    o.tzGiven = !!o.tz;
+    o.tz ??= localTimeZone();
   }
   if (o.grace) {
     const d = parseDuration(o.grace);
@@ -306,6 +330,11 @@ export async function cmdInit(argv, { env = process.env, out, err, version = "0"
   const everyLabel = o.every && /^\d+[smhdw]$/i.test(o.every) ? o.every.toLowerCase() : o.everyIso;
   const lines = cronLines({ every: o.everySeconds, everyLabel, cron: o.cron, pingUrl: res.ping_url, command: o.command, npx });
   const alertsTo = Array.isArray(res.alerts_to) ? res.alerts_to : ["inbox"];
+  // cron runs the line in the machine's time zone; the check expects --tz. CRON_TZ is not added: most crons ignore it.
+  const localTz = localTimeZone();
+  const tzWarning = o.cron && o.tzGiven && !sameClock(o.tz, localTz)
+    ? `Time zones differ: this machine's cron runs in ${localTz}, but the check expects "${o.cron}" in ${o.tz}. If cron runs here, write the schedule in ${localTz} time and run init again with --tz ${localTz}, or the check will go down.`
+    : null;
 
   if (o.json) {
     out(JSON.stringify({
@@ -317,7 +346,9 @@ export async function cmdInit(argv, { env = process.env, out, err, version = "0"
       account_id: account.id ?? null,
       config_path: saved ? file : null,
       cron_line: lines.filter((l) => !l.startsWith("#")).join("\n"),
+      ...(tzWarning ? { warning: tzWarning } : {}),
     }, null, 2) + "\n");
+    if (tzWarning) warn(tzWarning);
     return 0;
   }
 
@@ -347,6 +378,7 @@ export async function cmdInit(argv, { env = process.env, out, err, version = "0"
 
   p.push(`${step++}. Add to crontab (crontab -e):`);
   for (const l of lines) p.push(`   ${l}`);
+  if (tzWarning) p.push("", `!! ${tzWarning}`);
   p.push("", `Ping URL (keep it secret): ${res.ping_url}`);
   if (o.cron) p.push("The check is watching now: if no ping arrives by the next scheduled run plus grace, it goes down.");
   else p.push("The check starts watching at its first ping.");

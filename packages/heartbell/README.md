@@ -3,12 +3,24 @@
 Ping [Heartbell](https://heartbell.dev/?ref=npm-readme) checks from Node and wrap any command with start, success and failure
 reports. Zero dependencies, Node 18+.
 
-Create a check first (see [Get alerted](#get-alerted), or over MCP) and use its `ping_url`. Treat the ping URL as a
-secret.
+Create a check first (with `init` below, the `curl` in [Get alerted](#get-alerted), or over MCP) and use its
+`ping_url`. Treat the ping URL as a secret.
 
 ```sh
 npm install heartbell      # or run the CLI with npx heartbell
 ```
+
+## Quick start
+
+No signup. One command creates the check, saves the account token in `~/.config/heartbell/config.json` (mode 600),
+and prints the alert link and a line for `crontab -e`:
+
+```sh
+npx heartbell init nightly-backup --every 1d -- ./backup.sh
+# or: npx heartbell init nightly-backup --cron "0 3 * * *" --tz Europe/Berlin -- ./backup.sh
+```
+
+Open the alert link on your phone, paste the crontab line, done. `--json` prints the same for scripts and agents.
 
 ## Get alerted
 
