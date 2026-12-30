@@ -1,6 +1,6 @@
 {
   "name": "heartbell",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Cron job monitoring and dead man's switch from the command line or Node: wrap any script, ping a heartbeat URL, get alerted when it stops running. Zero dependencies.",
   "license": "MIT",
   "type": "module",

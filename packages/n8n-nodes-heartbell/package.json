@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-heartbell",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "n8n community node for heartbeat monitoring: get alerted when a workflow, cron job or AI agent stops running. Healthchecks-compatible pings, checks and timers, no signup.",
   "license": "MIT",
   "homepage": "https://heartbell.dev/?ref=npm",
