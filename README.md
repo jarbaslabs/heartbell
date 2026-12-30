@@ -157,6 +157,18 @@ From code: `ping(url, { start | fail | status, body })` and `wrap(url, fn)`.
 
 [examples/ai-sdk](examples/ai-sdk): `tool()` definitions for heartbeats and ask-a-human over the HTTP API.
 
+## Guides
+
+Step by step, with the real commands and outputs:
+
+- [Monitor borgmatic backups](docs/guides/monitor-borgmatic-backups.md) (its healthchecks hook works as is)
+- [Monitor restic backups](docs/guides/monitor-restic-backups.md) (wrapper script for cron/systemd, or resticprofile HTTP hooks)
+- [Monitor backrest backups](docs/guides/monitor-backrest-backups.md) (its Healthchecks hook works as is)
+- [Monitor runitor jobs](docs/guides/monitor-runitor-jobs.md) (cron/systemd jobs wrapped with runitor)
+- [Monitor GitHub Actions scheduled workflows](docs/guides/monitor-github-actions-scheduled-workflows.md) (delayed, dropped, disabled, failed)
+
+All guides: https://heartbell.dev/guides?ref=github
+
 ## Limits and terms
 
 Free accounts, no SLA. See https://heartbell.dev/terms and https://heartbell.dev/privacy.
