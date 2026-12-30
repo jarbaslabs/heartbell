@@ -60,7 +60,7 @@
                     {}
                 ],
                 "summary": "Create an anonymous account (no signup)",
-                "description": "Returns the token once. Optional: the first creating call without a token (PUT /v1/checks/{name}, POST /v1/timers, POST /v1/approvals) does the same.",
+                "description": "Returns the token once. Optional: the first creating call without a token (PUT /v1/checks/{name}, POST /v1/timers, POST /v1/approvals) does the same. With `Authorization: Bearer` it creates nothing: 200 with that account (renamed if `name` differs); 401 if the token is unknown.",
                 "requestBody": {
                     "required": false,
                     "content": {
@@ -77,6 +77,21 @@
                     }
                 },
                 "responses": {
+                    "200": {
+                        "description": "Called with a token: that account, nothing created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "account": {
+                                            "$ref": "#/components/schemas/Account"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "Account created; account.token is shown only here.",
                         "content": {
@@ -101,6 +116,9 @@
                         }
                     },
                     "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
@@ -3571,6 +3589,10 @@
                     "delete": {
                         "type": "boolean",
                         "description": "Delete the check."
+                    },
+                    "account_name": {
+                        "$ref": "#/components/schemas/AccountName",
+                        "description": "Optional. Names the account this call creates, or renames the token's account (like PATCH /v1/account)."
                     }
                 }
             },
@@ -3936,7 +3958,16 @@
                     },
                     "data": {
                         "type": "object",
-                        "additionalProperties": true
+                        "additionalProperties": true,
+                        "properties": {
+                            "alerted": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "On check.down, check.up and service.outage: where the alert went. [\"inbox\"] means no human was told (not claimed, or no channel on)."
+                            }
+                        }
                     }
                 }
             },

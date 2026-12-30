@@ -19,6 +19,7 @@ The first call without a token creates an anonymous account and returns `account
 2. Put the returned `ping_url` at the end of the job: `curl -fsS -m 10 --retry 5 -o /dev/null <ping_url>/$?`
    (`/start` before the run, `/fail` on errors). For an agent loop, call `heartbell_heartbeat` once per run instead.
 3. A missed or failed run becomes `check.down` in the inbox (and on the human's channels once claimed).
+   Its `data.alerted` says where it went: `["inbox"]` means no human was told yet.
 
 ## Resume later
 `heartbell_schedule {"in": "PT45M", "payload": {"task": "..."}, "idempotency_key": "..."}`, then read `timer.fired` with

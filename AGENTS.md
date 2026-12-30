@@ -7,7 +7,8 @@ No signup: the first call creates an anonymous account and returns its token onc
 - A job or agent loop that must not silently stop: `heartbell_heartbeat` (HTTP: PUT /v1/checks/<name>) with `every` or
   `cron`. Call it at the end of each run. Missed = `check.down` in the inbox; the next ok ping = `check.up`.
   A `cron` check is watched from creation (even with `ping: false`), so a job that never runs is caught at its first
-  due time + grace. An `every` check starts watching at its first ping.
+  due time + grace. An `every` check starts watching at its first ping. Alert events carry `data.alerted`, where the
+  alert went: `["inbox"]` means no human was told (not claimed yet, or no channel on).
 - Wake up later: `heartbell_schedule` (POST /v1/timers) with `in`, `at` or `cron`. Fires `timer.fired` with your payload.
   At least once: dedupe on `event_id`. Reuse an `idempotency_key` when retrying.
 - Need a person's decision: `heartbell_ask_human` (POST /v1/approvals). Show the `answer_url` to your human, then wait.
@@ -20,7 +21,8 @@ No signup: the first call creates an anonymous account and returns its token onc
 ## Auth
 Send `Authorization: Bearer <token>`. Over MCP, the session also keeps the account; a `token` argument exists only for
 clients that cannot set headers (it ends up in your transcript). Name the account with `account_name` (MCP) or
-`PATCH /v1/account {"name": "..."}` so your human recognizes it.
+`PATCH /v1/account {"name": "..."}` so your human recognizes it (over HTTP, `"account_name"` in the PUT of a check works
+too). `POST /v1/agent/identity` with a Bearer token creates nothing: it returns that account.
 
 Each MCP session without a token gets its own account. For one account in every conversation of a client that cannot
 send a token (in Claude: a custom connector with "No sign-in"), use the account's own URL https://heartbell.dev/mcp/<key>: get it

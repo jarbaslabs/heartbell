@@ -30,10 +30,12 @@ Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp nev
 
 ## HTTP (Authorization: Bearer <token>; creation routes work without one and return a token once)
 - POST https://heartbell.dev/v1/agent/identity {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
+  (with a Bearer token it creates nothing: it returns that account, renamed if you send a new name)
 - PATCH https://heartbell.dev/v1/account {"name":"..."} renames the account (MCP: pass account_name on any tool)
 - POST https://heartbell.dev/v1/account/mcp-url -> { mcp_url } shown once; a new call replaces the old URL. GET https://heartbell.dev/v1/account shows only mcp_url_created_at
 - PUT https://heartbell.dev/v1/checks/<name> {"every":"PT1H"} or {"cron":"0 3 * * *","tz":"America/Sao_Paulo"}, grace, status ok|start|fail, message
-  (a cron check is watched from creation, even with "ping":false; an every check from its first ping)
+  (a cron check is watched from creation, even with "ping":false; an every check from its first ping);
+  "account_name":"..." names the account (a new one, or renames the token's account)
 - GET https://heartbell.dev/v1/checks, GET|DELETE https://heartbell.dev/v1/checks/<name>
 - POST https://heartbell.dev/v1/timers {"in":"PT45M"} | {"at":"2030-01-02T09:00:00","tz":"..."} | {"cron":"*/30 * * * *","max_runs":10}, payload (<=16 KB JSON), idempotency_key, deliver_to ("inbox" or a verified URL)
 - GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>
@@ -63,4 +65,6 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
 human.answered, human.timeout, webhook.received, inbox.throttled.
+check.down, check.up and service.outage carry data.alerted: where the alert went. ["inbox"] = no human was told
+(the account is not claimed, or has no channel on); claim it and turn on a channel to be alerted.
 Errors: {"error":{code,message,next_step,retry_after}}.
