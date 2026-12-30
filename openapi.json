@@ -3965,7 +3965,7 @@
                                 "items": {
                                     "type": "string"
                                 },
-                                "description": "On check.down, check.up and service.outage: where the alert went. [\"inbox\"] means no human was told (not claimed, or no channel on)."
+                                "description": "On check.down, check.up and service.outage. [\"inbox\"] means no human was told (not claimed, or no channel on). On a claimed account: the channels on now (when read), not a delivery record."
                             }
                         }
                     }

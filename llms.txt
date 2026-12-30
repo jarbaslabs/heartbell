@@ -65,6 +65,7 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),
 human.answered, human.timeout, webhook.received, inbox.throttled.
-check.down, check.up and service.outage carry data.alerted: where the alert went. ["inbox"] = no human was told
-(the account is not claimed, or has no channel on); claim it and turn on a channel to be alerted.
+check.down, check.up and service.outage carry data.alerted. ["inbox"] = no human was told (the account is not
+claimed, or has no channel on); claim it and turn on a channel to be alerted. On a claimed account it lists the
+channels on now (when you read the event), not a delivery record.
 Errors: {"error":{code,message,next_step,retry_after}}.

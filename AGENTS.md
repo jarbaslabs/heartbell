@@ -7,8 +7,9 @@ No signup: the first call creates an anonymous account and returns its token onc
 - A job or agent loop that must not silently stop: `heartbell_heartbeat` (HTTP: PUT /v1/checks/<name>) with `every` or
   `cron`. Call it at the end of each run. Missed = `check.down` in the inbox; the next ok ping = `check.up`.
   A `cron` check is watched from creation (even with `ping: false`), so a job that never runs is caught at its first
-  due time + grace. An `every` check starts watching at its first ping. Alert events carry `data.alerted`, where the
-  alert went: `["inbox"]` means no human was told (not claimed yet, or no channel on).
+  due time + grace. An `every` check starts watching at its first ping. Alert events carry `data.alerted`:
+  `["inbox"]` means no human was told (not claimed yet, or no channel on); on a claimed account it lists the
+  channels on now (when read), not a delivery record.
 - Wake up later: `heartbell_schedule` (POST /v1/timers) with `in`, `at` or `cron`. Fires `timer.fired` with your payload.
   At least once: dedupe on `event_id`. Reuse an `idempotency_key` when retrying.
 - Need a person's decision: `heartbell_ask_human` (POST /v1/approvals). Show the `answer_url` to your human, then wait.
