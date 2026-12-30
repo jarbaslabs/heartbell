@@ -1,0 +1,63 @@
+{
+  "name": "n8n-nodes-heartbell",
+  "version": "0.1.0",
+  "description": "n8n node for Heartbell: ping heartbeat checks (Healthchecks-compatible), create and read checks, and schedule timers. Get alerted when a workflow stops running.",
+  "license": "MIT",
+  "homepage": "https://heartbell.dev",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "heartbell",
+    "heartbeat",
+    "dead-mans-switch",
+    "cron",
+    "monitoring",
+    "healthchecks"
+  ],
+  "author": {
+    "name": "Heartbell",
+    "email": "support@heartbell.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jarbaslabs/heartbell.git",
+    "directory": "packages/n8n-nodes-heartbell"
+  },
+  "bugs": {
+    "url": "https://github.com/jarbaslabs/heartbell/issues"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "typecheck": "tsc --noEmit",
+    "test": "n8n-node build && node --test \"test/*.test.js\"",
+    "test:live": "n8n-node build && HEARTBELL_LIVE=1 node --test test/live.test.js",
+    "dev": "n8n-node dev"
+  },
+  "files": [
+    "dist",
+    "!dist/tsconfig.tsbuildinfo",
+    "!dist/**/*.map"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/HeartbellApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Heartbell/Heartbell.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "^1.7.4",
+    "eslint": "9.39.4",
+    "prettier": "3.8.3",
+    "release-it": "21.2.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

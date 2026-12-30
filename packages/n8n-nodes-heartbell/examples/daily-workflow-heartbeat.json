@@ -1,0 +1,35 @@
+{
+  "name": "Daily job with a Heartbell heartbeat",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "days", "triggerAtHour": 3 }] } },
+      "name": "Every day at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {},
+      "name": "Your job here",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "resource": "ping",
+        "operation": "send",
+        "pingUrl": "https://heartbell.dev/p/REPLACE-WITH-YOUR-UUID",
+        "signal": "success"
+      },
+      "name": "Heartbell: done",
+      "type": "n8n-nodes-heartbell.heartbell",
+      "typeVersion": 1,
+      "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "Every day at 03:00": { "main": [[{ "node": "Your job here", "type": "main", "index": 0 }]] },
+    "Your job here": { "main": [[{ "node": "Heartbell: done", "type": "main", "index": 0 }]] }
+  }
+}
