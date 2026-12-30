@@ -3,12 +3,45 @@
 Ping [Heartbell](https://heartbell.dev/?ref=npm-readme) checks from Node and wrap any command with start, success and failure
 reports. Zero dependencies, Node 18+.
 
-Create a check first (over MCP, or `curl -X PUT 'https://heartbell.dev/v1/checks/<name>?ref=npm-readme' -H 'content-type: application/json' -d '{"every":"P1D"}'`)
-and use its `ping_url`. Treat the ping URL as a secret.
+Create a check first (see [Get alerted](#get-alerted), or over MCP) and use its `ping_url`. Treat the ping URL as a
+secret.
 
 ```sh
 npm install heartbell      # or run the CLI with npx heartbell
 ```
+
+## Get alerted
+
+No signup. One call creates the check and an anonymous account:
+
+```sh
+curl -fsS -X PUT 'https://heartbell.dev/v1/checks/nightly-backup?ref=npm-readme' \
+  -H 'content-type: application/json' \
+  -d '{"every":"P1D","grace":"PT2H"}'
+```
+
+`every` is an ISO 8601 duration from `PT1M` to `P366D` (or use `"cron"` and `"tz"` instead). `grace` is how late a ping
+may be before the check goes down, and how long a job may run after `/start`; set it to your longest expected run
+(default: 10% of the period, at least 1 minute).
+
+The response has:
+
+- `ping_url`: put it in `HEARTBELL_PING_URL` for the CLI or library below.
+- `telegram_url`: open it and tap Start in Telegram. Alerts go to that chat.
+- `alert_url`: open it to pick Telegram, email or browser push instead. No account or passkey needed. Both links
+  are in the response until a channel is on.
+- `account.token`: shown only once. Save it.
+
+Opening `alert_url` does not claim the account. Unclaimed accounts are deleted after 14 days, with their checks and
+alert channels. To keep it, call `POST /v1/agent/claim` with the token and open the `claim_url` it returns (valid
+10 minutes):
+
+```sh
+curl -fsS -X POST https://heartbell.dev/v1/agent/claim -H "Authorization: Bearer $HEARTBELL_TOKEN"
+```
+
+To change a check later, send the same `PUT` with `-H "Authorization: Bearer $HEARTBELL_TOKEN"`. Without it, the
+call creates a new account and a new `ping_url`.
 
 ## CLI
 
