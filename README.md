@@ -49,8 +49,8 @@ npx skills add jarbaslabs/heartbell
 
 ## From cron, no MCP needed
 
-Create a check in one line. The answer holds its `ping_url` and the account token, shown only once, so keep the
-whole answer in a file (out of git):
+Needs curl and [jq](https://jqlang.org). Create a check in one line. The answer holds its `ping_url` and the account
+token, shown only once, so keep the whole answer in a file (out of git):
 
 ```sh
 curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' \
@@ -60,7 +60,12 @@ export HEARTBELL_TOKEN=$(jq -r .account.token heartbell.json)
 
 `PT1M` is for trying it out: the PUT counts as the first ping, so with no more pings the check goes down in about
 2 minutes. For a real job use `{"every":"P1D"}`, or the job's own schedule: `{"cron":"0 3 * * *","tz":"Europe/Berlin"}`.
-Calling PUT again with the same name updates the check.
+Calling PUT again with the same name updates the check. The account gets a random name; to give it yours:
+
+```sh
+curl -fsS -X PATCH https://heartbell.dev/v1/account -H "authorization: Bearer $HEARTBELL_TOKEN" \
+  -H 'content-type: application/json' -d '{"name":"my-backups"}' | jq -r .account.name
+```
 
 Then ping it when the job ends:
 
@@ -77,19 +82,29 @@ curl -fsS -X PUT https://heartbell.dev/v1/checks/weekly-report -H "authorization
   -H 'content-type: application/json' -d '{"cron":"30 2 * * 1"}' | jq -r .ping_url
 ```
 
-See it go down (long-polls up to 50 s; run it again with the returned `cursor`):
+See it go down. Each call long-polls up to 50 s; pass the returned `cursor` back so you only get newer events
+(without it, you get the account's events from the start):
 
 ```sh
-curl -fsS "https://heartbell.dev/v1/events?types=check.down,check.up&wait=50" -H "authorization: Bearer $HEARTBELL_TOKEN"
+C=
+while true; do
+  R=$(curl -fsS "https://heartbell.dev/v1/events?types=check.down,check.up&wait=50&cursor=$C" \
+    -H "authorization: Bearer $HEARTBELL_TOKEN") || break
+  echo "$R" | jq -c '.events[] | {type, check: .data.name, at}'
+  C=$(echo "$R" | jq -r --arg c "$C" '.cursor // $c')
+done
 ```
 
-Until a human claims the account, a missed ping only reaches that inbox. To get alerts on a phone, ask for a claim
-code (6 digits, valid 10 minutes), enter it at https://heartbell.dev/claim with a passkey, then turn on Telegram,
-email or push:
+Until a human claims the account, a missed ping only reaches that inbox: no one is alerted. To get alerts on a
+phone, ask for a claim code (6 digits, valid 10 minutes):
 
 ```sh
-curl -fsS -X POST https://heartbell.dev/v1/agent/claim -H "authorization: Bearer $HEARTBELL_TOKEN"
+curl -fsS -X POST https://heartbell.dev/v1/agent/claim -H "authorization: Bearer $HEARTBELL_TOKEN" | jq -r .user_code
 ```
+
+Enter it at https://heartbell.dev/claim and save a passkey. That ends on the account page,
+https://heartbell.dev/h: turn on Telegram, email or push under "Add a channel". Later, sign in there with the same
+passkey.
 
 See [examples/](examples/).
 
