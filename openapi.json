@@ -3979,6 +3979,36 @@
                                     "type": "string"
                                 },
                                 "description": "On check.down, check.up and service.outage. [\"inbox\"] means no human was told (no channel on; show them alert_url). Otherwise: the channels on now (when read), not a delivery record."
+                            },
+                            "last_ping_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "check.down and check.up: the check's last ping, null if never pinged."
+                            },
+                            "every": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "check.down and check.up: the check's interval (ISO 8601), or null for a cron check."
+                            },
+                            "cron": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "check.down and check.up: the check's cron expression, or null."
+                            },
+                            "tz": {
+                                "type": "string",
+                                "description": "check.down and check.up: time zone of cron."
+                            },
+                            "grace": {
+                                "type": "string",
+                                "description": "check.down and check.up: grace period (ISO 8601)."
                             }
                         }
                     }

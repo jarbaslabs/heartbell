@@ -57,6 +57,7 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 - https://heartbell.dev/skill.md: Agent Skills SKILL.md
 - https://heartbell.dev/openapi.json: OpenAPI 3.1 for /v1 and the ping URLs
 - https://heartbell.dev/.well-known/ai-catalog.json and https://heartbell.dev/mcp/server-card: AI Catalog and MCP Server Card (discovery)
+- Glama listing: https://glama.ai/mcp/connectors/dev.heartbell/heartbell
 
 ## Guides
 - https://heartbell.dev/guides/dead-mans-switch-for-ai-agents: dead man's switch for AI agents (MCP, no signup)
@@ -68,4 +69,5 @@ check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (a
 human.answered, human.timeout, webhook.received, inbox.throttled.
 check.down, check.up and service.outage carry data.alerted. ["inbox"] = no human was told (no channel on yet); show
 your human alert_url to fix that. Otherwise it lists the channels on now (when you read the event), not a delivery record.
+check.down and check.up data: check_id, name, last_ping_at, next_due_at, last_message, every or cron, tz, grace.
 Errors: {"error":{code,message,next_step,retry_after}}.
