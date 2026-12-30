@@ -7,11 +7,25 @@
 Streamable HTTP at https://heartbell.dev/mcp. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
 heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_wait (read the
 inbox, long-poll), heartbell_claim (code for your human to claim the account).
+Only heartbell_heartbeat, heartbell_schedule, heartbell_ask_human and heartbell_claim create an account; reading tools
+without one return an empty result. Each MCP session without a token gets its own account, so to keep one account
+across conversations use its own URL https://heartbell.dev/mcp/<key> (POST https://heartbell.dev/v1/account/mcp-url, or the human's page at
+https://heartbell.dev/h): it acts as the account, like the token. In Claude, add it as a custom connector with No sign-in.
+
+## MCP with OAuth sign-in (optional)
+https://heartbell.dev/mcp/oauth is the same server for OAuth 2.1 clients, like a custom connector in Claude, ChatGPT or similar apps:
+it answers 401 with WWW-Authenticate until the client has a token. The human signs in once on one page (creates an
+account with a passkey, signs in with one, or takes over yours with a claim code) and every chat uses that account. Discovery:
+https://heartbell.dev/.well-known/oauth-protected-resource/mcp/oauth, https://heartbell.dev/.well-known/oauth-authorization-server (PKCE S256,
+dynamic registration at https://heartbell.dev/oauth/register or a Client ID Metadata Document). Access tokens (hba_, 1 h) work as
+Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp never asks for sign-in.
 
 ## HTTP (Authorization: Bearer <token>; creation routes work without one and return a token once)
 - POST https://heartbell.dev/v1/agent/identity {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
 - PATCH https://heartbell.dev/v1/account {"name":"..."} renames the account (MCP: pass account_name on any tool)
+- POST https://heartbell.dev/v1/account/mcp-url -> { mcp_url } shown once; a new call replaces the old URL. GET https://heartbell.dev/v1/account shows only mcp_url_created_at
 - PUT https://heartbell.dev/v1/checks/<name> {"every":"PT1H"} or {"cron":"0 3 * * *","tz":"America/Sao_Paulo"}, grace, status ok|start|fail, message
+  (a cron check is watched from creation, even with "ping":false; an every check from its first ping)
 - GET https://heartbell.dev/v1/checks, GET|DELETE https://heartbell.dev/v1/checks/<name>
 - POST https://heartbell.dev/v1/timers {"in":"PT45M"} | {"at":"2030-01-02T09:00:00","tz":"..."} | {"cron":"*/30 * * * *","max_runs":10}, payload (<=16 KB JSON), idempotency_key, deliver_to ("inbox" or a verified URL)
 - GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>

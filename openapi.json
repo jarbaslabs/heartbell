@@ -43,6 +43,10 @@
         },
         {
             "name": "meta"
+        },
+        {
+            "name": "oauth",
+            "description": "Optional OAuth 2.1 sign-in for MCP clients, on /mcp/oauth. Not needed for anything else."
         }
     ],
     "paths": {
@@ -150,6 +154,14 @@
                                     "properties": {
                                         "account": {
                                             "$ref": "#/components/schemas/Account"
+                                        },
+                                        "mcp_url_created_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the current account-bound MCP URL was made (never the URL itself), or null."
                                         }
                                     }
                                 }
@@ -206,6 +218,47 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/account/mcp-url": {
+            "post": {
+                "operationId": "makeMcpUrl",
+                "tags": [
+                    "account"
+                ],
+                "summary": "Make the account's own MCP URL (replaces the previous one)",
+                "description": "Returns https://heartbell.dev/mcp/<key> once; only its hash is kept. MCP requests to it act as this account, as if the token were sent, so every conversation of a client that cannot send a token (in Claude: a custom connector with No sign-in) shares the account. Keep it like the token. Calling again makes a new URL and the old one stops working.",
+                "responses": {
+                    "201": {
+                        "description": "The new URL, shown only here.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "mcp_url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                        },
+                                        "created_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "next_step": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/Error"
@@ -276,7 +329,7 @@
                     {}
                 ],
                 "summary": "Create or update a check and ping it",
-                "description": "Without a token, creates an anonymous account and returns its token once. POST does the same.",
+                "description": "Without a token, creates an anonymous account and returns its token once. POST does the same. A cron check is watched from creation, even with ping false: no ping by its first next_due_at + grace means check.down. An every check waits (state new) for its first ping.",
                 "requestBody": {
                     "required": false,
                     "content": {
@@ -2771,7 +2824,7 @@
                     {}
                 ],
                 "summary": "MCP endpoint (Streamable HTTP, JSON-RPC)",
-                "description": "Tools: heartbell_heartbeat, heartbell_checks, heartbell_schedule, heartbell_ask_human, heartbell_wait, heartbell_claim.",
+                "description": "Tools: heartbell_heartbeat, heartbell_checks, heartbell_schedule, heartbell_ask_human, heartbell_wait, heartbell_claim. Without a token, the first heartbell_heartbeat, heartbell_schedule, heartbell_ask_human or heartbell_claim call creates an account bound to the MCP session; heartbell_checks and heartbell_wait without an account return an empty result and create nothing.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -2795,6 +2848,337 @@
                     },
                     "202": {
                         "description": "Notification accepted."
+                    }
+                }
+            }
+        },
+        "/mcp/{mcp_key}": {
+            "parameters": [
+                {
+                    "name": "mcp_key",
+                    "in": "path",
+                    "required": true,
+                    "description": "From POST /v1/account/mcp-url or the human's page. Acts as the account: keep it secret.",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            ],
+            "post": {
+                "operationId": "mcpKeyed",
+                "tags": [
+                    "meta"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "The account's own MCP URL (same protocol as /mcp)",
+                "description": "Every request acts as the account the key belongs to, from any MCP session. An unknown or replaced key gets 404 and creates nothing.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "JSON-RPC response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Notification accepted."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/mcp/oauth": {
+            "post": {
+                "operationId": "mcpOauth",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {
+                        "oauth2": [
+                            "heartbell"
+                        ]
+                    }
+                ],
+                "summary": "The same MCP server for OAuth 2.1 clients",
+                "description": "Every request needs an OAuth access token (hba_...) as Bearer; without one: 401 with WWW-Authenticate (resource_metadata=\"https://heartbell.dev/.well-known/oauth-protected-resource/mcp/oauth\"), which starts sign-in in clients such as Claude connectors. Acts as the account the human picked, from every session. /mcp itself never asks for sign-in.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "JSON-RPC response.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Notification accepted."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/.well-known/oauth-protected-resource/mcp/oauth": {
+            "get": {
+                "operationId": "oauthResourceMetadata",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Protected resource metadata (RFC 9728) for /mcp/oauth",
+                "responses": {
+                    "200": {
+                        "description": "Metadata.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/.well-known/oauth-authorization-server": {
+            "get": {
+                "operationId": "oauthServerMetadata",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Authorization server metadata (RFC 8414)",
+                "responses": {
+                    "200": {
+                        "description": "Metadata.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/oauth/register": {
+            "post": {
+                "operationId": "oauthRegister",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Dynamic Client Registration (RFC 7591), public clients only",
+                "description": "redirect_uris: https, or http on localhost/127.0.0.1 (any port). token_endpoint_auth_method is always none. Client ID Metadata Documents (an https client_id) need no registration.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "redirect_uris"
+                                ],
+                                "properties": {
+                                    "client_name": {
+                                        "type": "string"
+                                    },
+                                    "redirect_uris": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uri"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Registered.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "client_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "OAuth error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many registrations.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/oauth/token": {
+            "post": {
+                "operationId": "oauthToken",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Token endpoint: authorization_code (PKCE S256) and refresh_token (rotating)",
+                "description": "Access tokens last 1 hour; refresh tokens 90 days and rotate on every use. A reused refresh token or code revokes the whole connection.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "grant_type",
+                                    "client_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tokens.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "access_token": {
+                                            "type": "string"
+                                        },
+                                        "token_type": {
+                                            "type": "string"
+                                        },
+                                        "expires_in": {
+                                            "type": "integer"
+                                        },
+                                        "refresh_token": {
+                                            "type": "string"
+                                        },
+                                        "scope": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "OAuth error (invalid_grant, invalid_request, invalid_target, ...).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "error_description": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/oauth/revoke": {
+            "post": {
+                "operationId": "oauthRevoke",
+                "tags": [
+                    "oauth"
+                ],
+                "security": [
+                    {}
+                ],
+                "summary": "Revoke a token (RFC 7009): ends the whole connection",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Always 200.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2954,7 +3338,21 @@
             "bearer": {
                 "type": "http",
                 "scheme": "bearer",
-                "description": "Token hb_... returned once when the account is created."
+                "description": "Token hb_... returned once when the account is created, or an OAuth access token hba_..."
+            },
+            "oauth2": {
+                "type": "oauth2",
+                "description": "Optional: a human signs in with a passkey and picks an account. PKCE S256, public clients.",
+                "flows": {
+                    "authorizationCode": {
+                        "authorizationUrl": "https://heartbell.dev/oauth/authorize",
+                        "tokenUrl": "https://heartbell.dev/oauth/token",
+                        "refreshUrl": "https://heartbell.dev/oauth/token",
+                        "scopes": {
+                            "heartbell": "Act as the chosen account (checks, timers, questions, inbox)."
+                        }
+                    }
+                }
             }
         },
         "responses": {
@@ -3167,7 +3565,7 @@
                     "ping": {
                         "type": "boolean",
                         "default": true,
-                        "description": "false = only create or configure."
+                        "description": "false = only create or configure (a cron check is still armed for its next run)."
                     },
                     "delete": {
                         "type": "boolean",

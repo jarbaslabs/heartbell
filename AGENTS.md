@@ -6,18 +6,33 @@ No signup: the first call creates an anonymous account and returns its token onc
 ## Which tool
 - A job or agent loop that must not silently stop: `heartbell_heartbeat` (HTTP: PUT /v1/checks/<name>) with `every` or
   `cron`. Call it at the end of each run. Missed = `check.down` in the inbox; the next ok ping = `check.up`.
+  A `cron` check is watched from creation (even with `ping: false`), so a job that never runs is caught at its first
+  due time + grace. An `every` check starts watching at its first ping.
 - Wake up later: `heartbell_schedule` (POST /v1/timers) with `in`, `at` or `cron`. Fires `timer.fired` with your payload.
   At least once: dedupe on `event_id`. Reuse an `idempotency_key` when retrying.
 - Need a person's decision: `heartbell_ask_human` (POST /v1/approvals). Show the `answer_url` to your human, then wait.
 - Read what happened: `heartbell_wait` (GET /v1/events). Keep the returned `cursor`; `wait` up to 50 s long-polls.
   For one approval: `types: ["human.answered","human.timeout"]`, `match: {"approval_id": "apr_..."}`.
-- See your checks: `heartbell_checks` (GET /v1/checks).
+- See your checks: `heartbell_checks` (GET /v1/checks). Reading tools never create an account: without one they
+  return an empty result.
 - Let your human keep the account: `heartbell_claim` (POST /v1/agent/claim).
 
 ## Auth
 Send `Authorization: Bearer <token>`. Over MCP, the session also keeps the account; a `token` argument exists only for
 clients that cannot set headers (it ends up in your transcript). Name the account with `account_name` (MCP) or
 `PATCH /v1/account {"name": "..."}` so your human recognizes it.
+
+Each MCP session without a token gets its own account. For one account in every conversation of a client that cannot
+send a token (in Claude: a custom connector with "No sign-in"), use the account's own URL https://heartbell.dev/mcp/<key>: get it
+with `POST /v1/account/mcp-url` (shown once; calling again replaces it), or the human gets it on https://heartbell.dev/h. It acts as
+the account, like the token: keep it secret.
+
+OAuth clients (a custom connector in Claude, ChatGPT or similar apps, or any MCP client that speaks the MCP authorization
+spec) use https://heartbell.dev/mcp/oauth instead: it answers 401 with `WWW-Authenticate` until the client has a token, and the human
+signs in once on one page: creates an account with a passkey, signs in with one, or takes over yours with a claim code. Discovery:
+https://heartbell.dev/.well-known/oauth-protected-resource/mcp/oauth and https://heartbell.dev/.well-known/oauth-authorization-server (PKCE S256,
+Dynamic Client Registration or Client ID Metadata Documents). Access tokens (`hba_...`, 1 hour) also work as Bearer on
+/mcp and /v1; refresh tokens rotate. https://heartbell.dev/mcp never asks for sign-in.
 
 ## Claim flow
 1. Call `heartbell_claim`: you get `user_code` (6 digits, valid 10 minutes) and `claim_url` (https://heartbell.dev/claim).
