@@ -3532,7 +3532,7 @@
                             "string",
                             "integer"
                         ],
-                        "description": "Expected interval, 1 minute to 366 days. Use this or cron."
+                        "description": "Expected interval, PT1M (the minimum) to P366D. Use this or cron."
                     },
                     "cron": {
                         "type": "string",

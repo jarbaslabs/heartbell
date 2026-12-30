@@ -49,13 +49,21 @@ npx skills add jarbaslabs/heartbell
 
 ## From cron, no MCP needed
 
-Ping URLs follow the Healthchecks.io format, so existing scripts only change the host:
+Create a check in one line. The answer has its `ping_url` and the account `token` (shown once: save it):
+
+```sh
+curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"P1D"}'
+```
+
+Then ping it when the job ends:
 
 ```sh
 0 3 * * * ./backup.sh && curl -fsS -m 10 --retry 5 https://heartbell.dev/p/<uuid>
 ```
 
-Append `/start`, `/fail` or `/<exit-status>`. See [examples/](examples/).
+Ping URLs work like Healthchecks.io's (`/start`, `/fail`, `/<exit status>`), so cron jobs can use plain curl.
+Until a human claims the account, a missed ping only reaches the inbox: `POST /v1/agent/claim` with the token gives
+a code for https://heartbell.dev/claim, and then alerts go to Telegram, email or push. See [examples/](examples/).
 
 ## GitHub Actions
 
@@ -81,10 +89,11 @@ pull requests from forks, skips the ping. Full workflow: [examples/github-action
 
 ## Node and the CLI
 
-[`packages/heartbell`](packages/heartbell), zero dependencies:
+[`packages/heartbell`](packages/heartbell), zero dependencies. It is not published on npm: do not install a
+`heartbell` package from npm. Run it from a clone of this repository:
 
 ```sh
-HEARTBELL_PING_URL=https://heartbell.dev/p/<uuid> npx heartbell run -- ./backup.sh
+HEARTBELL_PING_URL=https://heartbell.dev/p/<uuid> node packages/heartbell/bin/heartbell.js run -- ./backup.sh
 ```
 
 `run` sends `/start`, then `/<exit status>` with the last 1 KB of output, and exits with the command's status.

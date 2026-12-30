@@ -3,6 +3,14 @@
 > Heartbeats, timers, webhook inbox and human approval for agents and cron jobs, in one event inbox per account.
 > No signup: the first call creates an anonymous account and returns its token once.
 
+## Quickstart (a cron job or agent loop that tells a human when it stops)
+1. curl -fsS -X PUT https://heartbell.dev/v1/checks/nightly-backup -H 'content-type: application/json' -d '{"every":"P1D"}'
+   -> ping_url, and account.token (shown once: save it). `every` is PT1M (the minimum) to P366D; or use "cron".
+2. End the job with: curl -fsS -m 10 --retry 5 <ping_url>
+3. No one is alerted yet: only the inbox hears of a missed ping. POST https://heartbell.dev/v1/agent/claim with the token returns a
+   code; send your human https://heartbell.dev/claim with it. They add a passkey and get Telegram, email or push alerts.
+Over MCP the same is heartbell_heartbeat, then heartbell_claim.
+
 ## MCP
 Streamable HTTP at https://heartbell.dev/mcp. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
 heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_wait (read the
