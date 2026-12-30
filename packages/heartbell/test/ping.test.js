@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ping, wrap, suffixFor } from "../index.js";
 import { fakeServer } from "../test-support/fake-server.js";
+import { readFileSync } from "node:fs";
+
+const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 test("suffixes", () => {
   assert.equal(suffixFor(), "");
@@ -105,6 +108,16 @@ test("wrap: start can be turned off", async () => {
   try {
     await wrap(s.url, () => {}, { start: false });
     assert.deepEqual(s.requests.map((r) => r.path), [`/p/${s.uuid}`]);
+  } finally {
+    await s.close();
+  }
+});
+
+test("ping user-agent carries the version from package.json", async () => {
+  const s = await fakeServer();
+  try {
+    assert.equal(await ping(s.url), true);
+    assert.equal(s.requests[0].headers["user-agent"], `heartbell-js/${VERSION}`);
   } finally {
     await s.close();
   }

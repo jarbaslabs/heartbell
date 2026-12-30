@@ -94,7 +94,8 @@ test("init: new account, token saved 0600 and never on stdout, alert link first,
     assert.match(r.stdout, /check "backup" ready \(every 30m, account "hb-lab-test", token saved in /);
     assert.ok(r.stdout.indexOf("t.me/hb_bot") < r.stdout.indexOf("crontab -e"), "alert link comes before the cron line");
     assert.match(r.stdout, /\*\/30 \* \* \* \* HEARTBELL_PING_URL=http:\/\/fake\/p\/\S+ PATH=\S+:\/usr\/bin:\/bin \S*npx -y heartbell run -- \/\S*\/backup\.sh/);
-    assert.match(r.stdout, /deleted after 14 days/);
+    assert.ok(r.stdout.includes("It is deleted after 14 days unless it is still in use with an alert channel on."), "same sentence as the home page");
+    assert.match(r.stdout, /starts watching at its first ping/);
     assert.match(r.stdout, /POST .*\/v1\/agent\/claim/);
     assert.doesNotMatch(r.stdout, /soon/);
     assert.equal(accounts.n, 1);
@@ -146,6 +147,19 @@ test("init: --json for agents, without the token", async () => {
     assert.match(j.cron_line, /^0 3 \* \* \* HEARTBELL_PING_URL=/);
     assert.ok(!r.stdout.includes(TOKEN));
     assert.deepEqual(JSON.parse(s.requests[0].body), { ping: false, cron: "0 3 * * *", tz: "America/Sao_Paulo" });
+  } finally {
+    await s.close();
+  }
+});
+
+test("init: --cron says the check is watching from now, not from the first ping", async () => {
+  const s = await fakeServer(api());
+  try {
+    const r = await run(["init", "job", "--cron", "0 3 * * *"], { XDG_CONFIG_HOME: tmp(), HEARTBELL_URL: s.base });
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.stdout, /watching now: if no ping arrives by the next scheduled run plus grace, it goes down/);
+    assert.doesNotMatch(r.stdout, /first ping/);
+    assert.ok(r.stdout.includes("It is deleted after 14 days unless it is still in use with an alert channel on."));
   } finally {
     await s.close();
   }

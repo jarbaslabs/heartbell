@@ -52,6 +52,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {import("./index.js").PingOptions} [opts]
  * @returns {Promise<boolean>}
  */
+let uaCache;
+/**
+ * "heartbell-js/<version>", the version read once from this package's package.json. Only in Node, Bun and Deno with
+ * the file on disk; elsewhere (browsers, workers, bundles) it is just "heartbell-js". The fs import is kept out of
+ * bundlers' reach so browser and worker builds never try to resolve it.
+ */
+function userAgent() {
+  return (uaCache ??= (async () => {
+    try {
+      const proc = globalThis.process;
+      if (!proc?.versions?.node || !String(import.meta.url).startsWith("file:")) return "heartbell-js";
+      const fsName = "node:fs";
+      const fs = proc.getBuiltinModule?.(fsName) ?? (await import(/* webpackIgnore: true */ /* @vite-ignore */ fsName));
+      const v = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+      return typeof v === "string" && v ? `heartbell-js/${v}` : "heartbell-js";
+    } catch {
+      return "heartbell-js";
+    }
+  })());
+}
+
 export async function ping(url, opts = {}) {
   const target = normalizeUrl(url) + suffixFor(opts);
   const retries = opts.retries ?? 3;
@@ -63,7 +84,7 @@ export async function ping(url, opts = {}) {
     try {
       const res = await doFetch(target, {
         method: "POST",
-        headers: { "content-type": "text/plain; charset=utf-8", "user-agent": "heartbell-js/0.1.0" },
+        headers: { "content-type": "text/plain; charset=utf-8", "user-agent": await userAgent() },
         body,
         signal: AbortSignal.timeout(timeout),
       });

@@ -348,9 +348,10 @@ export async function cmdInit(argv, { env = process.env, out, err, version = "0"
   p.push(`${step++}. Add to crontab (crontab -e):`);
   for (const l of lines) p.push(`   ${l}`);
   p.push("", `Ping URL (keep it secret): ${res.ping_url}`);
-  if (o.cron || o.everySeconds) p.push("The check starts watching at its first ping.");
+  if (o.cron) p.push("The check is watching now: if no ping arrives by the next scheduled run plus grace, it goes down.");
+  else p.push("The check starts watching at its first ping.");
   if (account.anonymous)
-    p.push(`Unclaimed accounts are deleted after 14 days, and opening the alert link does not claim it. To keep it: POST ${base}/v1/agent/claim with the saved token.`);
+    p.push(`Before a claim, this account is free. It is deleted after 14 days unless it is still in use with an alert channel on. Opening the alert link does not claim it. To keep it: POST ${base}/v1/agent/claim with the saved token.`);
   out(p.join("\n") + "\n");
   return 0;
 }
