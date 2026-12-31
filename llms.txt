@@ -14,9 +14,10 @@ Over MCP the same is heartbell_heartbeat (it returns alert_url), then heartbell_
 
 ## MCP
 Streamable HTTP at https://heartbell.dev/mcp?ref=github-llms-txt. Tools: heartbell_heartbeat (upsert a check by name and ping it), heartbell_checks,
-heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_wait (read the
-inbox, long-poll), heartbell_claim (code for your human to claim the account).
-Only heartbell_heartbeat, heartbell_schedule, heartbell_ask_human and heartbell_claim create an account; reading tools
+heartbell_schedule (timers: at / in / cron), heartbell_ask_human (ask a person, get the answer), heartbell_notify (tell
+your human something happened, no answer), heartbell_wait (read the inbox, long-poll), heartbell_claim (code for your
+human to claim the account).
+Only heartbell_heartbeat, heartbell_schedule, heartbell_ask_human, heartbell_notify and heartbell_claim create an account; reading tools
 without one return an empty result. Each MCP session without a token gets its own account, so to keep one account
 across conversations use its own URL https://heartbell.dev/mcp/<key> (POST https://heartbell.dev/v1/account/mcp-url, or the human's page at
 https://heartbell.dev/h): it acts as the account, like the token. In Claude, add it as a custom connector with No sign-in.
@@ -42,6 +43,8 @@ Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp nev
 - GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>
 - POST https://heartbell.dev/v1/approvals {"question":"Deploy v2?","options":["approve","deny"],"expires_in":"PT2H","wait":50} -> answer_url for your human
 - GET https://heartbell.dev/v1/approvals/<id>?wait=50
+- POST https://heartbell.dev/v1/notify {"message":"Build finished","title":"CI"} -> sent to your human's alert channels, no answer
+  (message <=1 KB, title <=100 chars; own daily limit, apart from approvals) -> { delivered_to: ["telegram",...] }; [] = no channel on yet (alert_url)
 - ANY https://heartbell.dev/in/<inbox secret>[/<sub>] -> webhook.received in the inbox (anyone can post; keep the URL secret)
 - GET https://heartbell.dev/v1/events?cursor=&types=&match.approval_id=&wait=50 (long-poll)
 - POST https://heartbell.dev/v1/agent/claim -> claim_url (code filled in) and user_code for your human (passkey). Alerts need no claim (alert_url). Claimed: kept past 14 days, more limits and channels, URL delivery.
@@ -65,6 +68,10 @@ Also accepted as https://heartbell.dev/ping/<uuid> and https://heartbell.dev/<uu
 - https://heartbell.dev/guides/monitor-github-actions-scheduled-workflows: monitor GitHub Actions scheduled workflows (delayed, dropped, disabled, failed)
 - https://heartbell.dev/guides/monitor-borgmatic-backups: monitor borgmatic backups (its healthchecks hook works as is)
 - https://heartbell.dev/guides/monitor-restic-backups: monitor restic backups (wrapper script for cron/systemd, or resticprofile HTTP hooks)
+- https://heartbell.dev/guides/monitor-backrest-backups: monitor backrest backups (its Healthchecks hook works as is)
+- https://heartbell.dev/guides/monitor-runitor-jobs: monitor cron/systemd jobs wrapped with runitor (HC_API_URL=https://heartbell.dev/p, -uuid)
+- https://heartbell.dev/guides/monitor-docker-volume-backup: monitor offen/docker-volume-backup (its documented heartbeat labels work as is)
+- https://heartbell.dev/guides/claude-code-notifications-on-phone: Claude Code hooks: notification on your phone when done, approve risky commands from your phone
 
 ## Events
 check.down (late, start_timeout, fail), check.up, service.outage, timer.fired (at least once: dedupe on event_id),

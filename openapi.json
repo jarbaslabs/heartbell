@@ -799,6 +799,76 @@
                 }
             }
         },
+        "/v1/notify": {
+            "post": {
+                "operationId": "notifyHuman",
+                "tags": [
+                    "approvals"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {}
+                ],
+                "summary": "Tell your human something happened (no answer)",
+                "description": "One plain-text message to the alert channels the human turned on (Telegram, email, push): no question, no options, no answer page. Counted apart from approvals (limits.notifications_per_day). delivered_to [] means no channel is on yet: show the human alert_url.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NotifyInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Sent.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/Notification"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "account": {
+                                                    "$ref": "#/components/schemas/Account"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "heartbell-token": {
+                                "description": "The new account's token, only when the call created the account.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/approvals/{approval_id}": {
             "parameters": [
                 {
@@ -3491,6 +3561,9 @@
                             "asks_per_window": {
                                 "type": "integer"
                             },
+                            "notifications_per_day": {
+                                "type": "integer"
+                            },
                             "deliver_to_url": {
                                 "type": "boolean"
                             }
@@ -3869,6 +3942,50 @@
                         "minimum": 0,
                         "maximum": 50,
                         "default": 0
+                    }
+                }
+            },
+            "NotifyInput": {
+                "type": "object",
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Plain text, up to 1 KB."
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "description": "Optional, one line. The alert reads \"<account name>: <title or message>\"."
+                    }
+                }
+            },
+            "Notification": {
+                "type": "object",
+                "properties": {
+                    "notify_id": {
+                        "type": "string"
+                    },
+                    "delivered_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "telegram",
+                                "email",
+                                "webpush"
+                            ]
+                        },
+                        "description": "Channels it was queued to; [] = none on yet."
+                    },
+                    "alert_url": {
+                        "type": "string",
+                        "description": "Only when nothing reached the human: the link where they turn alerts on."
+                    },
+                    "next_step": {
+                        "type": "string"
                     }
                 }
             },
