@@ -13,8 +13,9 @@ decide() { # decide allow|deny "reason"
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":"%s"}}\n' "$1" "$2"
   exit 0
 }
+flat() { printf '%s' "$1" | LC_ALL=C tr '\000-\037\177' ' ' | LC_ALL=C tr '\200-\377' '?' | LC_ALL=C tr -s ' '; } # one ASCII line: no hidden breaks or blanks
 esc() { # esc <text> <max bytes>: JSON string body, cut before escaping so the JSON stays valid
-  printf '%s' "$1" | LC_ALL=C tr '\000-\037' ' ' | LC_ALL=C cut -b1-"$2" | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g'; }
+  flat "$1" | LC_ALL=C cut -b1-"$2" | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g'; }
 auth() { printf 'Authorization: Bearer %s\n' "$TOKEN"; } # piped to curl -H @-, so the token is not in ps
 get() { printf '%s' "$2" | tr '\n' ' ' | sed -n "s/.*\"$1\" *: *\"\\([^\"]*\\)\".*/\\1/p"; }
 
@@ -24,6 +25,8 @@ else detail=$(printf '%s' "$input" | tr '\n' ' ' | sed -n 's/.*"tool_input" *: *
 # Bash: ask only for commands that match $RISKY; other tools reaching this hook (your matcher) always ask.
 if [ "$tool" = "Bash" ] && ! printf '%s' "$detail" | grep -Eiq "$RISKY"; then exit 0; fi
 [ -n "$TOKEN" ] || decide deny "Heartbell token missing: set HEARTBELL_TOKEN to approve from your phone."
+# Never ask about a command the phone cannot show in full: whatever is cut off could be the risky part.
+[ "$(flat "$detail" | LC_ALL=C wc -c)" -le 3500 ] || decide deny "Command too long to show on the phone (over 3500 bytes)."
 
 dir=$(basename "$(get cwd "$input")")
 expires=$(( (WAIT + 59) / 60 )); [ "$expires" -lt 1 ] && expires=1
