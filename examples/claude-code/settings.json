@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|mcp__.*__(send|delete).*)$",
+        "hooks": [{ "type": "command", "command": "~/.claude/hooks/heartbell-approve.sh", "timeout": 300 }]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt",
+        "hooks": [{ "type": "command", "command": "~/.claude/hooks/heartbell-notify.sh", "timeout": 15 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "~/.claude/hooks/heartbell-notify.sh", "timeout": 15 }]
+      }
+    ]
+  }
+}
