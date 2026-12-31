@@ -975,6 +975,50 @@
                 }
             }
         },
+        "/v1/alertmanager": {
+            "post": {
+                "operationId": "alertmanagerWebhook",
+                "tags": [
+                    "approvals"
+                ],
+                "summary": "Prometheus Alertmanager webhook receiver (Acknowledge on the phone)",
+                "description": "Point an Alertmanager webhook_configs receiver here (send_resolved: true; token via http_config.authorization.credentials_file). Token required: it never creates an account. firing -> one ask per groupKey with options Acknowledge/Dismiss (counted as an approval; repeats are deduped while pending, quiet after an answer, for up to 24 h); resolved -> a one-way \"Resolved: <alertname> (<n>)\" notification. Bodies over 64 KB are rejected, only the first 50 alerts are read. Past the approvals limit a firing group goes out as a plain notification. Always 200 on a valid payload, with `action`.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AlertmanagerInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "What was done.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AlertmanagerResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/approvals/{approval_id}": {
             "parameters": [
                 {
@@ -4112,6 +4156,147 @@
                         "type": "string",
                         "maxLength": 100,
                         "description": "Optional, one line. The alert reads \"<account name>: <title or message>\"."
+                    }
+                }
+            },
+            "AlertmanagerInput": {
+                "type": "object",
+                "required": [
+                    "status",
+                    "groupKey",
+                    "alerts"
+                ],
+                "description": "The Alertmanager webhook payload, version 4, sent as is.",
+                "properties": {
+                    "version": {
+                        "type": "string"
+                    },
+                    "groupKey": {
+                        "type": "string",
+                        "maxLength": 4096
+                    },
+                    "truncatedAlerts": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "firing",
+                            "resolved"
+                        ]
+                    },
+                    "receiver": {
+                        "type": "string"
+                    },
+                    "externalURL": {
+                        "type": "string"
+                    },
+                    "groupLabels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "commonLabels": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "alertname and severity go into the alert text."
+                    },
+                    "commonAnnotations": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "summary (or description) goes into the alert text."
+                    },
+                    "alerts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "status": {
+                                    "type": "string"
+                                },
+                                "labels": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "annotations": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "startsAt": {
+                                    "type": "string"
+                                },
+                                "endsAt": {
+                                    "type": "string"
+                                },
+                                "generatorURL": {
+                                    "type": "string"
+                                },
+                                "fingerprint": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "AlertmanagerResult": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "asked",
+                            "deduped",
+                            "acknowledged",
+                            "notified",
+                            "quota_reached"
+                        ]
+                    },
+                    "alertname": {
+                        "type": "string",
+                        "description": "Cleaned (no control or bidi characters), up to 80 characters."
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "approval_id": {
+                        "type": "string"
+                    },
+                    "answer_url": {
+                        "type": "string"
+                    },
+                    "answer": {
+                        "type": "string"
+                    },
+                    "notify_id": {
+                        "type": "string"
+                    },
+                    "delivered_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "telegram",
+                                "email",
+                                "webpush"
+                            ]
+                        }
+                    },
+                    "alert_url": {
+                        "type": "string",
+                        "description": "Only when no alert channel is on yet."
+                    },
+                    "next_step": {
+                        "type": "string"
                     }
                 }
             },
