@@ -34,11 +34,12 @@ Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp nev
 - POST https://heartbell.dev/v1/agent/identity?ref=github-llms-txt {"name":"Release bot"} (optional, <=40 chars, shown to your human) -> { account: { token, name, inbox_url } }
   (with a Bearer token it creates nothing: it returns that account, renamed if you send a new name)
 - PATCH https://heartbell.dev/v1/account {"name":"..."} renames the account (MCP: pass account_name on any tool)
+- POST https://heartbell.dev/v1/account/pro-interest {"plan":"pro"|"scale"} -> marks that this account wants a paid plan (not on sale yet; no charge, no email)
 - POST https://heartbell.dev/v1/account/mcp-url -> { mcp_url } shown once; a new call replaces the old URL. GET https://heartbell.dev/v1/account shows only mcp_url_created_at
 - PUT https://heartbell.dev/v1/checks/<name> {"every":"PT1H"} or {"cron":"0 3 * * *","tz":"America/Sao_Paulo"}, grace, status ok|start|fail, message
   (a cron check is watched from creation, even with "ping":false; an every check from its first ping);
   "account_name":"..." names the account (a new one, or renames the token's account)
-- GET https://heartbell.dev/v1/checks, GET|DELETE https://heartbell.dev/v1/checks/<name>
+- GET https://heartbell.dev/v1/checks, GET|DELETE https://heartbell.dev/v1/checks/<name> (GET includes the last 10 pings and state changes)
 - POST https://heartbell.dev/v1/timers {"in":"PT45M"} | {"at":"2030-01-02T09:00:00","tz":"..."} | {"cron":"*/30 * * * *","max_runs":10}, payload (<=16 KB JSON), idempotency_key, deliver_to ("inbox" or a verified URL)
 - GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>
 - POST https://heartbell.dev/v1/approvals {"question":"Deploy v2?","options":["approve","deny"],"expires_in":"PT2H","wait":50} -> answer_url for your human
