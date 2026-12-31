@@ -1275,6 +1275,59 @@
                 }
             }
         },
+        "/v1/destinations/{destination_id}": {
+            "parameters": [
+                {
+                    "name": "destination_id",
+                    "in": "path",
+                    "required": true,
+                    "description": "From POST or GET /v1/destinations (dst_...).",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            ],
+            "delete": {
+                "operationId": "deleteDestination",
+                "tags": [
+                    "timers"
+                ],
+                "summary": "Delete a URL destination (frees one of the 10 slots)",
+                "description": "Timers that still use this URL as deliver_to stop delivering to it. An id from another account is a 404, like one that does not exist.",
+                "responses": {
+                    "200": {
+                        "description": "Deleted.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "boolean"
+                                        },
+                                        "destination_id": {
+                                            "type": "string"
+                                        },
+                                        "next_step": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/in/{inbox_secret}": {
             "parameters": [
                 {
@@ -1643,7 +1696,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -1717,7 +1770,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -1791,7 +1844,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -1854,7 +1907,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -1931,7 +1984,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2005,7 +2058,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2079,7 +2132,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2142,7 +2195,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2219,7 +2272,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2293,7 +2346,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2367,7 +2420,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2430,7 +2483,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2507,7 +2560,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2581,7 +2634,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2655,7 +2708,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2718,7 +2771,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2806,7 +2859,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2880,7 +2933,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -2954,7 +3007,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -3017,7 +3070,7 @@
                         }
                     },
                     "404": {
-                        "description": "not found",
+                        "description": "not found: one line saying the ping URL does not exist and how to recreate the check (PUT /v1/checks/<name>). With Accept: application/json, the usual {\"error\":{code,message,next_step}} object.",
                         "content": {
                             "text/plain": {
                                 "schema": {
@@ -3062,7 +3115,7 @@
                     {}
                 ],
                 "summary": "MCP endpoint (Streamable HTTP, JSON-RPC)",
-                "description": "Tools: heartbell_heartbeat, heartbell_checks, heartbell_schedule, heartbell_ask_human, heartbell_wait, heartbell_claim. Without a token, the first heartbell_heartbeat, heartbell_schedule, heartbell_ask_human or heartbell_claim call creates an account bound to the MCP session; heartbell_checks and heartbell_wait without an account return an empty result and create nothing.",
+                "description": "Tools: heartbell_heartbeat, heartbell_checks, heartbell_delete_check, heartbell_schedule, heartbell_ask_human, heartbell_notify, heartbell_wait, heartbell_claim. Without a token, the first heartbell_heartbeat, heartbell_schedule, heartbell_ask_human or heartbell_claim call creates an account bound to the MCP session; heartbell_checks and heartbell_wait without an account return an empty result and create nothing; heartbell_delete_check never creates one.",
                 "requestBody": {
                     "required": true,
                     "content": {
