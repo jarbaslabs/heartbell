@@ -17,6 +17,8 @@ No signup: the first call creates an anonymous account and returns its token onc
 - Wake up later: `heartbell_schedule` (POST /v1/timers) with `in`, `at` or `cron`. Fires `timer.fired` with your payload.
   At least once: dedupe on `event_id`. Reuse an `idempotency_key` when retrying.
 - Need a person's decision: `heartbell_ask_human` (POST /v1/approvals). Show the `answer_url` to your human, then wait.
+  Two people on the account? `"escalate": {"after": "10m", "to": "chn_..."}` (ids from GET /v1/channels): the first alert
+  skips that channel, and it gets the question only if nobody answered in 10 minutes. One step, no rotation or schedules.
 - Just tell them ("done", "needs you"): `heartbell_notify` (POST /v1/notify, `message` <=1 KB, `title` <=100 chars). No
   answer, its own daily limit apart from approvals. `delivered_to: []` means no channel is on: show them `alert_url`.
 - Read what happened: `heartbell_wait` (GET /v1/events). Keep the returned `cursor`; `wait` up to 50 s long-polls.

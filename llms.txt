@@ -45,11 +45,14 @@ Bearer on /mcp and /v1 too; refresh tokens rotate. https://heartbell.dev/mcp nev
 - POST https://heartbell.dev/v1/timers {"in":"PT45M"} | {"at":"2030-01-02T09:00:00","tz":"..."} | {"cron":"*/30 * * * *","max_runs":10}, payload (<=16 KB JSON), idempotency_key, deliver_to ("inbox" or a verified URL)
 - GET https://heartbell.dev/v1/timers, GET|DELETE https://heartbell.dev/v1/timers/<id>
 - POST https://heartbell.dev/v1/approvals {"question":"Deploy v2?","options":["approve","deny"],"expires_in":"PT2H","wait":50} -> answer_url for your human
+  optional "escalate":{"after":"10m","to":"chn_..."}: first alert skips that channel; it gets the question only if still unanswered after 10m (one step)
+- GET https://heartbell.dev/v1/channels -> the alert channels the human turned on: channel_id, kind, masked label (read only)
 - GET https://heartbell.dev/v1/approvals/<id>?wait=50
 - POST https://heartbell.dev/v1/notify {"message":"Build finished","title":"CI"} -> sent to your human's alert channels, no answer
   (message <=1 KB, title <=100 chars; own daily limit, apart from approvals) -> { delivered_to: ["telegram",...] }; [] = no channel on yet (alert_url)
 - POST https://heartbell.dev/v1/alertmanager (token required): Prometheus Alertmanager webhook_configs receiver (payload v4, <=64 KB, first 50 alerts read).
   firing -> one ask per groupKey with Acknowledge/Dismiss on the phone (repeats deduped); resolved -> "Resolved: <alertname> (<n>)" notification
+  escalation: add ?escalate_after=10m&escalate_to=chn_... to the receiver URL; that channel is alerted only if nobody acknowledged in 10m
 - ANY https://heartbell.dev/in/<inbox secret>[/<sub>] -> webhook.received in the inbox (anyone can post; keep the URL secret)
 - GET https://heartbell.dev/v1/events?cursor=&types=&match.approval_id=&wait=50 (long-poll)
 - POST https://heartbell.dev/v1/agent/claim -> claim_url (code filled in) and user_code for your human (passkey). Alerts need no claim (alert_url). Claimed: kept past 14 days, more limits and channels, URL delivery.

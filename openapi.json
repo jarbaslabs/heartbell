@@ -982,7 +982,25 @@
                     "approvals"
                 ],
                 "summary": "Prometheus Alertmanager webhook receiver (Acknowledge on the phone)",
-                "description": "Point an Alertmanager webhook_configs receiver here (send_resolved: true; token via http_config.authorization.credentials_file). Token required: it never creates an account. firing -> one ask per groupKey with options Acknowledge/Dismiss (counted as an approval; repeats are deduped while pending, quiet after an answer, for up to 24 h); resolved -> a one-way \"Resolved: <alertname> (<n>)\" notification. Bodies over 64 KB are rejected, only the first 50 alerts are read. Past the approvals limit a firing group goes out as a plain notification. Always 200 on a valid payload, with `action`.",
+                "description": "Point an Alertmanager webhook_configs receiver here (send_resolved: true; token via http_config.authorization.credentials_file). Token required: it never creates an account. firing -> one ask per groupKey with options Acknowledge/Dismiss (counted as an approval; repeats are deduped while pending, quiet after an answer, for up to 24 h); resolved -> a one-way \"Resolved: <alertname> (<n>)\" notification. Bodies over 64 KB are rejected, only the first 50 alerts are read. Past the approvals limit a firing group goes out as a plain notification. Always 200 on a valid payload, with `action`. Optional escalation: add ?escalate_after=10m&escalate_to=chn_... to the receiver URL; the first alert skips that channel, and it gets the alert only if nobody acknowledged in time.",
+                "parameters": [
+                    {
+                        "name": "escalate_after",
+                        "in": "query",
+                        "description": "With escalate_to: duration (10m, 1h), at least 1 minute.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "escalate_to",
+                        "in": "query",
+                        "description": "With escalate_after: channel_id from GET /v1/channels.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -1011,6 +1029,42 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "413": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/channels": {
+            "get": {
+                "operationId": "listChannels",
+                "tags": [
+                    "approvals"
+                ],
+                "summary": "List the alert channels the human turned on (ids for escalate.to)",
+                "description": "Read only: only the human adds or removes channels. Targets are masked.",
+                "responses": {
+                    "200": {
+                        "description": "Active channels, oldest first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "channels": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Channel"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
@@ -4192,6 +4246,80 @@
                         "minimum": 0,
                         "maximum": 50,
                         "default": 0
+                    },
+                    "escalate": {
+                        "type": "object",
+                        "required": [
+                            "after",
+                            "to"
+                        ],
+                        "description": "One escalation step: the first alert goes to every active channel except `to`; if nobody answered after `after`, it goes to `to` only. Once answered or expired, nothing more is sent. No rotation or schedules.",
+                        "properties": {
+                            "after": {
+                                "type": "string",
+                                "description": "Duration, at least 1 minute and shorter than expires_in: 10m, 1h, PT10M."
+                            },
+                            "to": {
+                                "type": "string",
+                                "pattern": "^chn_[\\w-]+$",
+                                "description": "channel_id from GET /v1/channels."
+                            }
+                        }
+                    }
+                }
+            },
+            "Escalation": {
+                "type": "object",
+                "properties": {
+                    "to": {
+                        "type": "string"
+                    },
+                    "after_ms": {
+                        "type": "integer"
+                    },
+                    "due_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "scheduled",
+                            "sent",
+                            "cancelled"
+                        ],
+                        "description": "cancelled = answered or expired before due_at."
+                    },
+                    "sent_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Channel": {
+                "type": "object",
+                "properties": {
+                    "channel_id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "telegram",
+                            "email",
+                            "webpush"
+                        ]
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "Masked, like l***@example.com."
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 }
             },
@@ -4348,6 +4476,9 @@
                         "type": "string",
                         "description": "Only when no alert channel is on yet."
                     },
+                    "escalation": {
+                        "$ref": "#/components/schemas/Escalation"
+                    },
                     "next_step": {
                         "type": "string"
                     }
@@ -4451,6 +4582,9 @@
                     },
                     "next_step": {
                         "type": "string"
+                    },
+                    "escalation": {
+                        "$ref": "#/components/schemas/Escalation"
                     }
                 }
             },
