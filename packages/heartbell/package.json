@@ -44,11 +44,11 @@
   "homepage": "https://heartbell.dev/?ref=npm",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jarbaslabs/heartbell.git",
+    "url": "git+https://github.com/factotalabs/heartbell.git",
     "directory": "packages/heartbell"
   },
   "bugs": {
-    "url": "https://github.com/jarbaslabs/heartbell/issues"
+    "url": "https://github.com/factotalabs/heartbell/issues"
   },
   "author": "Heartbell <support@heartbell.dev>",
   "publishConfig": {

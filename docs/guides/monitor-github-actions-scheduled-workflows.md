@@ -8,7 +8,7 @@ A workflow on `schedule:` can stop without anyone noticing. GitHub's own docs li
 
 1. One `curl -X PUT` with the workflow's cron creates the check and an account. No signup, no browser.
 2. Store its `ping_url` as the repository secret `HEARTBELL_PING_URL`.
-3. Add the `jarbaslabs/heartbell@v1` step with `if: always()` at the end of the job. A run that fails pings `/fail`; a run that never happens does not ping, and the check goes down at its deadline.
+3. Add the `factotalabs/heartbell@v1` step with `if: always()` at the end of the job. A run that fails pings `/fail`; a run that never happens does not ping, and the check goes down at its deadline.
 
 ## 1. Create the check
 
@@ -66,14 +66,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: jarbaslabs/heartbell@v1
+      - uses: factotalabs/heartbell@v1
         with:
           ping_url: ${{ secrets.HEARTBELL_PING_URL }}
           mode: start
 
       - run: ./scripts/nightly.sh
 
-      - uses: jarbaslabs/heartbell@v1
+      - uses: factotalabs/heartbell@v1
         if: always()
         with:
           ping_url: ${{ secrets.HEARTBELL_PING_URL }}
@@ -183,7 +183,7 @@ GitHub itself emails failed runs ([to the user who last modified the cron syntax
 
 ## Reference
 
-- [jarbaslabs/heartbell](https://github.com/jarbaslabs/heartbell): the Action (`action.yml`), with a full example workflow
+- [factotalabs/heartbell](https://github.com/factotalabs/heartbell): the Action (`action.yml`), with a full example workflow
 - [GitHub docs: the schedule event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) (delays, 60-day disable, default branch, UTC)
 - [Monitor a cron job with one curl](https://heartbell.dev/guides/monitor-cron-job-with-curl): the same check for a crontab
 - [llms.txt](https://heartbell.dev/llms.txt) and [openapi.json](https://heartbell.dev/openapi.json): every endpoint

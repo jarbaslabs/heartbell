@@ -17,7 +17,7 @@ and examples. The service itself is hosted.
 Claude Code plugin (MCP server with sign-in, plus the skill):
 
 ```sh
-/plugin marketplace add jarbaslabs/heartbell
+/plugin marketplace add factotalabs/heartbell
 /plugin install heartbell@heartbell
 ```
 
@@ -33,7 +33,7 @@ Any MCP client that supports remote servers: add `https://heartbell.dev/mcp?ref=
 As an agent skill:
 
 ```sh
-npx skills add jarbaslabs/heartbell
+npx skills add factotalabs/heartbell
 ```
 
 ## What your agent gets
@@ -125,12 +125,12 @@ See [examples/](examples/).
 Save the check's `ping_url` as a secret, then:
 
 ```yaml
-- uses: jarbaslabs/heartbell@v1
+- uses: factotalabs/heartbell@v1
   with:
     ping_url: ${{ secrets.HEARTBELL_PING_URL }}
     mode: start            # start | success | fail | log | exit-code
 - run: ./nightly.sh
-- uses: jarbaslabs/heartbell@v1
+- uses: factotalabs/heartbell@v1
   if: always()
   with:
     ping_url: ${{ secrets.HEARTBELL_PING_URL }}

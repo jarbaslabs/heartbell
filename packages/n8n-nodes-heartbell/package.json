@@ -24,11 +24,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jarbaslabs/heartbell.git",
+    "url": "git+https://github.com/factotalabs/heartbell.git",
     "directory": "packages/n8n-nodes-heartbell"
   },
   "bugs": {
-    "url": "https://github.com/jarbaslabs/heartbell/issues"
+    "url": "https://github.com/factotalabs/heartbell/issues"
   },
   "scripts": {
     "build": "n8n-node build",

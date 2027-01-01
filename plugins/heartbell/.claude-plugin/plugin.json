@@ -9,7 +9,7 @@
     "url": "https://heartbell.dev"
   },
   "homepage": "https://heartbell.dev",
-  "repository": "https://github.com/jarbaslabs/heartbell",
+  "repository": "https://github.com/factotalabs/heartbell",
   "license": "MIT",
   "keywords": [
     "heartbeat",
@@ -23,7 +23,7 @@
     "mcp"
   ],
   "documentationUrl": "https://heartbell.dev/AGENTS.md",
-  "supportUrl": "https://github.com/jarbaslabs/heartbell/issues",
+  "supportUrl": "https://github.com/factotalabs/heartbell/issues",
   "privacyPolicyUrl": "https://heartbell.dev/privacy",
   "termsOfServiceUrl": "https://heartbell.dev/terms",
   "icon": "./.claude-plugin/icon.png"
